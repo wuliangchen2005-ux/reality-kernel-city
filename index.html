@@ -116,16 +116,16 @@ function planFor(a,m){
  return["At home","Home",a.home]
 }
 function setPlan(a,p){
- const key=p[0]+"|"+p[2];if(a.lastPlan===key)return;a.lastPlan=key;
+ const key=p[0]+"|"+p[2];if(a.lastPlan===key){if(a.blocked&&worldEpoch>=(a.retryAt||0))a.lastPlan="";else return}a.lastPlan=key;
  if(a.dest===p[2]){a.activity=p[0];a.destLabel=p[1];return}
- const start=nearestNode(a.lat,a.lon);const r=route(start,p[2]);if(!r){a.blocked=true;a.moving=false;a.activity="Route unavailable";log(a.name+" cannot reach "+p[1]+" (disconnected road graph)");return}
+ const start=nearestNode(a.lat,a.lon);const r=route(start,p[2]);if(!r){a.blocked=true;a.moving=false;a.retryAt=worldEpoch+15*MINUTE;a.activity="Route unavailable";log(a.name+" cannot reach "+p[1]+" (disconnected road graph); retry scheduled");return}
  a.path=r;a.pathIndex=0;a.edgeProgress=0;if(start&&nodeById.has(start)){a.lat=nodeById.get(start).lat;a.lon=nodeById.get(start).lon}a.dest=p[2];a.destLabel=p[1];a.activity=p[0];a.blocked=false;a.moving=r.length>1;
  if(a.moving)log(a.name+" started walking to "+p[1]);else log(a.name+" is at "+p[1]);if(selected===a)drawSelectedRoute()
 }
 function move(a){
  if(!a.moving)return;let budget=a.speed;
  while(budget>0&&a.pathIndex<a.path.length-1){
-  const from=nodeById.get(a.path[a.pathIndex]),to=nodeById.get(a.path[a.pathIndex+1]);if(!from||!to){a.moving=false;a.blocked=true;a.activity="Route data missing";return}
+  const from=nodeById.get(a.path[a.pathIndex]),to=nodeById.get(a.path[a.pathIndex+1]);if(!from||!to){a.moving=false;a.blocked=true;a.lastPlan="";a.activity="Route data missing";return}
   const len=distance(from,to),remain=len-a.edgeProgress,step=Math.min(budget,remain);a.edgeProgress+=step;budget-=step;
   const f=len?Math.min(1,a.edgeProgress/len):1;a.lat=from.lat+(to.lat-from.lat)*f;a.lon=from.lon+(to.lon-from.lon)*f;
   if(a.edgeProgress>=len-.01){a.pathIndex++;a.edgeProgress=0;a.lat=to.lat;a.lon=to.lon}
