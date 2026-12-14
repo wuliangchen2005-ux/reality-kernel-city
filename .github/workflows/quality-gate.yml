@@ -1,0 +1,32 @@
+name: Reality Kernel Quality Gate
+
+on:
+  push:
+    branches: [main, "autonomous/**", "feature/**", "autonomous-dev-foundation"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-quality:
+    name: Source syntax and structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate game source
+        run: node scripts/validate-game.mjs
