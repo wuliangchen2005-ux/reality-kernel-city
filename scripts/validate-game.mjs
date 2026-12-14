@@ -29,9 +29,13 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*0\.6/i, "Expected current prototype marker build 0.5 was not found.");
+requireMatch(/build\s*0\.6/i, "Expected current prototype marker build 0.6 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
+requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
+requireMatch(/function building\(x,y,w,h,kind,label\)/, "Detailed building rendering is missing.");
+requireMatch(/COMMUNITY PARK/, "World location labels are missing.");
+requireMatch(/image-rendering:auto/, "Canvas should use smooth rendering rather than pixelated scaling.");
 requireMatch(/storeSheet/, "Convenience-store interaction is missing.");
 requireMatch(/function handleLifeCommand/, "Life-action command handling is missing.");
 requireMatch(/function buyItem/, "Purchasing logic is missing.");
