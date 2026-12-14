@@ -29,10 +29,18 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*1\.0/i, "Expected current prototype marker build 1.0 was not found.");
+requireMatch(/build\s*1\.1/i, "Expected current prototype marker build 1.0 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
+requireMatch(/hairStyle:'ponytail'/, "Distinct resident hair silhouettes are missing.");
+requireMatch(/look\.item==='apron'/, "Occupation-specific clothing details are missing.");
+requireMatch(/function mailbox\(x,y\)/, "Street mailbox props are missing.");
+requireMatch(/function car\(x,y,color/, "Vehicle props are missing.");
+requireMatch(/function bicycle\(x,y\)/, "Bicycle prop is missing.");
+requireMatch(/function flowerBed\(x,y\)/, "Flower-bed props are missing.");
+requireMatch(/item-icon/, "Store item icon styling is missing.");
+requireMatch(/🥪 三明治/, "Inventory item pictograms are missing.");
 requireMatch(/function building\(x,y,w,h,kind,label\)/, "Detailed building rendering is missing.");
 requireMatch(/COMMUNITY PARK/, "World location labels are missing.");
 requireMatch(/const hour=\(minutes\/60\)%24/, "Time-of-day lighting is missing.");
