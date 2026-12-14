@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const html = readFileSync("index.html", "utf8");
+const match = html.match(/<script>([\\s\\S]*?)<\\/script>/i);
+assert.ok(match, "inline application script exists");
+const source = match[1];
+
+const elements = [];
+const node = (id, x, y, tags = undefined) => {
+  const item = { type: "node", id, lat: 41.55 + y * 0.0014, lon: -93.66 + x * 0.0014 };
+  if (tags) item.tags = tags;
+  elements.push(item);
+};
+const grid = 10;
+for (let y = 0; y < grid; y++) for (let x = 0; x < grid; x++) node(1 + y * grid + x, x, y);
+let wayId = 10000;
+for (let y = 0; y < grid; y++) for (let x = 0; x < grid - 1; x++) {
+  elements.push({ type: "way", id: wayId++, nodes: [1 + y * grid + x, 1 + y * grid + x + 1], tags: { highway: "residential" } });
+}
+for (let x = 0; x < grid; x++) for (let y = 0; y < grid - 1; y++) {
+  elements.push({ type: "way", id: wayId++, nodes: [1 + y * grid + x, 1 + (y + 1) * grid + x], tags: { highway: "residential" } });
+}
+let poiId = 20000;
+const poi = (x, y, tags) => node(poiId++, x, y, tags);
+for (let i = 0; i < 24; i++) poi(i % 10, Math.floor(i / 10) + 1, { building: "house" });
+for (let i = 0; i < 12; i++) poi(5 + (i % 4), 5 + Math.floor(i / 4), { office: "company", name: "Workplace " + i });
+poi(8, 8, { amenity: "school", name: "Test School" });
+poi(2, 8, { leisure: "park", name: "Test Park" });
+poi(1, 7, { shop: "convenience", name: "Test Shop" });
+poi(3, 7, { amenity: "cafe", name: "Test Cafe" });
+
+const dom = new Map();
+const getElementById = (id) => {
+  if (!dom.has(id)) dom.set(id, { id, textContent: "", innerHTML: "", className: "", onclick: null });
+  return dom.get(id);
+};
+const layer = () => ({
+  addTo() { return this; }, clearLayers() {}, bindTooltip() { return this; },
+  on() { return this; }, setLatLng() { return this; }
+});
+const map = { setView() { return this; }, fitBounds() { return this; }, panTo() { return this; } };
+const L = {
+  map: () => map,
+  tileLayer: () => layer(),
+  layerGroup: () => layer(),
+  circleMarker: () => layer(),
+  polyline: () => layer()
+};
+const context = {
+  console, Intl, Date, Math, Map, Set, Array, String, Number, Object, JSON,
+  Intl: globalThis.Intl,
+  L,
+  document: { getElementById, querySelectorAll: () => [] },
+  window: {},
+  fetch: async () => ({ ok: true, json: async () => ({ elements }) }),
+  setInterval: () => 1,
+  clearInterval: () => {},
+};
+vm.createContext(context);
+vm.runInContext(source, context, { filename: "index.html" });
+await new Promise((resolve) => setTimeout(resolve, 0));
+
+assert.equal(vm.runInContext("networkReady", context), true, "road network loads");
+assert.equal(vm.runInContext("agents.length", context), 32, "32 agents initialized");
+assert.ok(vm.runInContext("roadCount", context) >= 100, "road graph has enough nodes");
+assert.ok(vm.runInContext('pois.filter(p => p.kind === "home").length', context) >= 20, "residential buildings discovered");
+assert.ok(vm.runInContext('pois.filter(p => p.kind === "work").length', context) >= 10, "workplaces discovered");
+assert.ok(vm.runInContext('agents.every(a => nodeById.has(a.home))', context), "every agent home is on the road graph");
+assert.ok(vm.runInContext('agents.every(a => nodeById.has(a.work))', context), "every agent workplace is on the road graph");
+assert.ok(vm.runInContext('route(agents[0].home, agents[0].work)?.length > 1', context), "shortest path connects home and workplace");
+vm.runInContext("tick()", context);
+assert.ok(vm.runInContext("worldEpoch > Date.parse('2026-12-14T08:00:00-06:00')", context), "simulation clock advances");
+console.log("PASS: mock city loaded, 32 agents initialized, homes/workplaces snapped to roads, routing and clock tick verified.");
