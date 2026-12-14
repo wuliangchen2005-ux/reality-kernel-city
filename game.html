@@ -72,7 +72,7 @@ function updateAgent(a,simMinutes,realSeconds){
    a.conversation=null;
    if(partner){const other=agents.find(x=>x.id===partner);if(other&&other.conversation&&other.conversation.with===a.id){other.conversation=null;other.mood='平静';}}
    a.mood='平静';
-   if(partner)log(a.name+'和对方结束了交谈。');
+   if(partner===0&&activeTalk===a.id){activeTalk=null;$('chatbox').hidden=true;log('你和'+a.name+'的交谈自然结束。');}if(partner)log(a.name+'和对方结束了交谈。');
  }
  // Residents who are talking stay in place and do not silently keep walking away.
  if(a.conversation){a.mood='正在交谈';return;}
@@ -110,16 +110,16 @@ function topicReply(a,topic){
  reply=(replies[topic]||replies.town)[rand(0,2)];
  if(topic==='work')reply=a.id===1?'店里早上要补货，下午会忙一点。':a.fact;
  if(topic==='weather'&&h<7)reply='早上空气挺清爽的。';
- a.relation=clamp(a.relation+ (topic==='family'?0:1),-10,20);a.social=clamp(a.social-7,0,100);a.memory.push({time:time(),text:'和玩家聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人'}[topic]||'几句')});a.memory=a.memory.slice(-12);
+ a.relation=clamp(a.relation+ (topic==='family'?0:1),-10,20);a.social=clamp(a.social-7,0,100);if(a.conversation)a.conversation.started=minutes;a.memory.push({time:time(),text:'和玩家聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人'}[topic]||'几句')});a.memory=a.memory.slice(-12);
  $('chatLines').innerHTML+='<div class="chatline">你：'+({weather:'今天天气怎么样？',town:'你觉得这座小镇怎么样？',work:'最近工作怎么样？',family:'你家里人还好吗？'}[topic])+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+reply+'</div>';$('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();say(a.name+'回应了你的话题。关系记录已更新。');log('你和'+a.name+'聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人'}[topic])+'。')
 }
-function talkFree(text){if(!activeTalk){let n=nearestAgent();if(n.d<2.5)beginTalk(n.a);else{say('目前没有正在交谈的居民。先选择一位居民并走近，再开始交谈。');return}}let a=agents.find(x=>x.id===activeTalk);if(!a)return;let raw=text.trim(),low=raw.toLowerCase();let topic=/天气|冷|热|下雨|晴/.test(raw)?'weather':/工作|上班|职业|店里|学校/.test(raw)?'work':/家人|家庭|父母|孩子/.test(raw)?'family':/小镇|这里|镇上|生活/.test(raw)?'town':null;let reply=topic?null:(/你好|嗨|hello|hi|what'?/.test(low)?'你好，很高兴认识你。':/你叫什么|名字/.test(raw)?'我叫'+a.name+'。':/你在做什么|干什么/.test(raw)?a.routine:'我明白你在问：“'+raw+'”。我现在只能根据自己的日常和有限记忆回应，还不能像真人一样理解所有复杂问题。');if(topic){topicReply(a,topic);return}a.memory.push({time:time(),text:'玩家问：“'+raw.slice(0,50)+'”'});a.memory=a.memory.slice(-12);a.relation=clamp(a.relation+.3,-10,20);$('chatLines').innerHTML+='<div class="chatline">你：'+escapeHTML(raw)+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+escapeHTML(reply)+'</div>';$('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();say(a.name+'回应了你。')}
+function talkFree(text){if(!activeTalk){let n=nearestAgent();if(n.d<2.5)beginTalk(n.a);else{say('目前没有正在交谈的居民。先选择一位居民并走近，再开始交谈。');return}}let a=agents.find(x=>x.id===activeTalk);if(!a)return;let raw=text.trim(),low=raw.toLowerCase();let topic=/天气|冷|热|下雨|晴/.test(raw)?'weather':/工作|上班|职业|店里|学校/.test(raw)?'work':/家人|家庭|父母|孩子/.test(raw)?'family':/小镇|这里|镇上|生活/.test(raw)?'town':null;let reply=topic?null:(/你好|嗨|hello|hi|hey|what\\s*up/.test(low)?'你好，很高兴认识你。':/你叫什么|名字/.test(raw)?'我叫'+a.name+'。':/你在做什么|干什么/.test(raw)?a.routine:'我明白你在问：“'+raw+'”。我现在只能根据自己的日常和有限记忆回应，还不能像真人一样理解所有复杂问题。');if(topic){topicReply(a,topic);return}if(a.conversation)a.conversation.started=minutes;a.memory.push({time:time(),text:'玩家问：“'+raw.slice(0,50)+'”'});a.memory=a.memory.slice(-12);a.relation=clamp(a.relation+.3,-10,20);$('chatLines').innerHTML+='<div class="chatline">你：'+escapeHTML(raw)+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+escapeHTML(reply)+'</div>';$('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();say(a.name+'回应了你。')}
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function execute(raw){let s=raw.trim(),low=s.toLowerCase();if(!s)return;if(activeTalk&& !/结束|离开|停止交谈/.test(s)){talkFree(s);return}
+function execute(raw){let s=raw.trim(),low=s.toLowerCase();if(!s)return;if(activeTalk&&/结束交谈|停止交谈|先这样|再见/.test(s)){topicReply(agents.find(a=>a.id===activeTalk),'bye');return}if(activeTalk&&/去|走|前往|进入|到达|暂停|继续|恢复运行|几点|时间|观察|环顾|坐下|休息/.test(s)){topicReply(agents.find(a=>a.id===activeTalk),'bye')}else if(activeTalk){talkFree(s);return}
  if(/暂停/.test(s)){running=false;say('世界已暂停。居民和时间停止推进。');return}if(/继续|恢复运行|开始运行/.test(s)){running=true;say('世界继续运行。');return}if(/几点|时间|日期/.test(s)){say('现在是第'+day+'天 '+time()+'。天气晴朗，18℃。');return}
  if(/观察|环顾|看看周围|周围有什么/.test(s)){let near=agents.filter(a=>dist(a,player)<5);say('你环顾四周。附近有'+near.length+'位居民：'+(near.length?near.map(a=>a.name+'（'+a.mood+'）').join('、'):'暂时没有居民')+'。');return}
  if(/谁|附近的人|周围的人/.test(s)){let n=nearestAgent();say(n.d<6?'离你最近的是'+n.a.name+'，'+n.a.role+'，距离约'+n.d.toFixed(1)+'格。':'附近没有居民。');return}
- if(/聊|交谈|说话|问问/.test(s)){let n=nearestAgent();if(n.d<5)beginTalk(n.a);else say('附近没有可以交谈的居民。');return}
+ if(/聊|交谈|说话|问问/.test(s)){let named=agents.find(a=>s.includes(a.name));let n=named?{a:named,d:dist(named,player)}:nearestAgent();if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。');return}
  if(/去|走|前往|进入|到达/.test(s)){let target=/便利店|商店|超市/.test(s)?places.shop:/公园/.test(s)?places.park:/餐馆|餐厅/.test(s)?places.cafe:/家|住宅/.test(s)?places.homeA:/中心|广场/.test(s)?places.town:null;if(target){let p=findPath(player.x,player.y,target.x,target.y);if(!p.length){say('没有找到通往'+target.name+'的可行路线。');return}player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始沿可通行路线前往'+target.name+'。行动正在执行，不代表已经到达。');return}}
  if(/坐下|休息/.test(s)){player.path=[];say('你停下移动。当前版本已记录休息意图，但坐姿和休息恢复还没有完整实现。');return}
  if(/结束交谈|离开/.test(s)&&activeTalk){topicReply(agents.find(a=>a.id===activeTalk),'bye');return}
