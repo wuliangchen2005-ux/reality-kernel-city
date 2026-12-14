@@ -5,7 +5,7 @@
 
 .life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden],.home-sheet[hidden]{display:none}.home-sheet{position:fixed;z-index:21;inset:0;background:#071018e8;display:grid;place-items:center;padding:18px}.home-card{width:min(440px,100%);background:#202d32;border:1px solid #65766c;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.home-card canvas{width:100%;height:auto;border-radius:9px;border:1px solid #66796b;margin:12px 0;background:#b6a58b}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
 </style></head><body>
-<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.9</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.9</span></header>
+<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 1.0</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 1.0</span></header>
 <main><section>
 <div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">12</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
 <div class="scene"><canvas id="game" width="768" height="544" aria-label="Small Town illustrated living world"></canvas></div>
@@ -453,15 +453,31 @@ function drinkCoffee(){
  say('你喝完一杯热咖啡，精力恢复 24，饥饿略微增加。');log('玩家喝了一杯热咖啡。');updateLifeUI();save();
 }
 function markParkVisit(){completeLifeTask('park');say('你来到公园。树荫下有长椅，几位居民偶尔会从这里经过。');log('玩家到达公园。');updateLifeUI()}
+const parkBench={x:14.5,y:10.5,name:'公园长椅'};
 function sitAtBench(quiet=false){
- if(!nearPlace(places.park,3)){goToPlace(places.park,sitAtBench);return}
- player.path=[];player.pathIndex=0;player.moveTarget=null;player.x=14.5;player.y=9.9;player.pose='sitting';
+ if(player.pose==='sitting'){if(!quiet)say('你已经坐在公园长椅上。');return}
+ if(dist(player,parkBench)>.55){
+  const path=findPath(player.x,player.y,parkBench.x,parkBench.y);
+  if(!path.length){say('长椅附近没有可通行的路线，你暂时无法坐下。');return}
+  player.path=path;player.pathIndex=0;player.moveTarget='rk:sit';player.pose='standing';
+  if(!quiet)say('你开始走向公园长椅。抵达后才会坐下。');
+  return;
+ }
+ player.path=[];player.pathIndex=0;player.moveTarget=null;player.pose='sitting';
  if(!quiet)say('你在公园长椅上坐下了。');updateLifeUI();save();
 }
 function standUp(){if(player.pose!=='sitting'){say('你现在已经站着。');return}player.pose='standing';say('你从公园长椅上站了起来。');updateLifeUI();save()}
 function restAtPark(){
- if(!nearPlace(places.park,3)){goToPlace(places.park,restAtPark);return}
- completeLifeTask('park');sitAtBench(true);
+ if(player.pose!=='sitting'){
+  const path=findPath(player.x,player.y,parkBench.x,parkBench.y);
+  if(dist(player,parkBench)>.55){
+   if(!path.length){say('长椅附近没有可通行的路线，你暂时无法休息。');return}
+   player.path=path;player.pathIndex=0;player.moveTarget='rk:rest-bench';player.pose='standing';
+   say('你开始走向公园长椅。抵达并坐下后才会休息。');return;
+  }
+  player.pose='sitting';
+ }
+ completeLifeTask('park');
  advanceWorldMinutes(18);player.energy=clamp(player.energy+22,0,100);
  say('你坐在公园长椅上休息了 18 分钟。精力恢复 22。');log('玩家在公园长椅休息了 18 分钟。');updateLifeUI();save();
 }
@@ -537,7 +553,7 @@ function frame(now){
        moveAlong(player,step,2.15);
        if(player.pathIndex>=player.path.length){
          const target=player.moveTarget;player.moveTarget=null;
-         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else if(target==='rk:home')openHome();else if(target==='rk:sit')sitAtBench();else say('你已经到达目的地附近。')}
+         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else if(target==='rk:home')openHome();else if(target==='rk:sit')sitAtBench(true);else if(target==='rk:rest-bench'){player.pose='sitting';updateLifeUI();restAtPark()}else say('你已经到达目的地附近。')}
          else say('你已到达目的地附近。');
        }
      }
