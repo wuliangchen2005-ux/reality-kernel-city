@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Reality Kernel · Living City V0.3</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5e7eb;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}header{padding:13px 15px;background:#111c2e;border-bottom:1px solid #26364e}header strong{font-size:17px;letter-spacing:.5px}header small{display:block;color:#94a3b8;margin-top:3px}main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px;max-width:1600px;margin:auto}.panel{background:#152238;border:1px solid #26364e;border-radius:10px;padding:12px;margin-bottom:10px}.toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}button{border:0;border-radius:7px;padding:10px 12px;background:#2563eb;color:white;font-weight:600}button.alt{background:#334155}button:disabled{opacity:.45}#map{height:66vh;min-height:420px;border-radius:10px;border:1px solid #334155;background:#172338}.clock{font-size:21px;font-weight:700;margin:6px 0}.muted{color:#9aabc1;font-size:12px}.status{padding:7px 9px;border-radius:6px;background:#26364e;margin-top:7px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}.stat{background:#0f1b2d;padding:8px;border-radius:7px}.stat b{display:block;font-size:18px}.stat span{font-size:11px;color:#9aabc1}.section-title{font-weight:700;margin-bottom:8px}.scroll{max-height:220px;overflow:auto}.npc{padding:7px 3px;border-bottom:1px solid #2a3a51;cursor:pointer}.npc b{color:#86efac}.npc small{display:block;color:#9aabc1;margin-top:2px}.event{padding:6px 2px;border-bottom:1px solid #2a3a51;font-size:12px;color:#cbd5e1}.pill{display:inline-block;border-radius:20px;background:#26364e;padding:3px 7px;font-size:11px;margin:2px}.good{color:#86efac}.warn{color:#fbbf24}.bad{color:#fca5a5}#details{font-size:12px;line-height:1.8;overflow-wrap:anywhere}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#172338;color:#e5e7eb}.leaflet-container a{color:#93c5fd}@media(max-width:760px){main{display:flex;flex-direction:column;padding:8px;gap:6px}#map{height:54vh;min-height:350px}.stats{grid-template-columns:repeat(3,1fr)}aside{display:grid;grid-template-columns:1fr}header{padding:11px 12px}}
+</style>
+</head>
+<body>
+<header><strong>REALITY KERNEL · LIVING CITY</strong><small>Des Moines, Iowa · V0.3 Experimental Preview · Road Network, Households & Autonomous Agents</small></header>
+<main>
+<section>
+<div class="panel">
+<div class="muted">WORLD CLOCK · AMERICA/CHICAGO</div><div id="clock" class="clock">Initializing…</div>
+<div class="toolbar"><button id="start">开始运行</button><button id="pause" class="alt">暂停</button><button id="step" class="alt">推进10分钟</button><button id="save" class="alt">保存世界</button><button id="load" class="alt">读取存档</button><button id="reload" class="alt">重新加载道路</button></div>
+<div id="status" class="status">正在初始化地图…</div>
+<div class="stats"><div class="stat"><b id="population">0</b><span>NPC AGENTS</span></div><div class="stat"><b id="moving">0</b><span>MOVING</span></div><div class="stat"><b id="roads">0</b><span>ROAD NODES</span></div></div>
+</div>
+<div id="map"></div>
+<div class="panel muted">道路数据：© OpenStreetMap contributors。道路网络来自实时 Overpass 查询；OSM 未必完整标注人行道。地图上的 NPC、住所、工作地点和活动目的地是模拟数据，不代表真实居民或真实商户。</div>
+</section>
+<aside>
+<div class="panel"><div class="section-title">AGENT INSPECTOR</div><div id="details" class="muted">点击地图上的 NPC，查看其当前状态、路线和个人作息。</div></div>
+<div class="panel"><div class="section-title">POPULATION <span class="pill" id="count">32 agents</span></div><div id="npcList" class="scroll"></div></div>
+<div class="panel"><div class="section-title">WORLD EVENT LEDGER</div><div id="events" class="scroll"></div></div>
+</aside>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const CENTER=[41.5868,-93.6250],TZ="America/Chicago",MINUTE=60000;
+const map=L.map("map").setView(CENTER,15);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
+const roadLayer=L.layerGroup().addTo(map),poiLayer=L.layerGroup().addTo(map),agentLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map);
+let graph=new Map(),roadCount=0,agents=[],pois=[],households=[],events=[],timer=null,selected=null,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),lastAutosave=worldEpoch,networkReady=false;
+const fmt=(opts)=>new Intl.DateTimeFormat("en-US",{timeZone:TZ,...opts});
+const localParts=()=>{const p=fmt({year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(worldEpoch));const o={};p.forEach(x=>o[x.type]=x.value);return o};
+const localMinute=()=>{const p=localParts();return Number(p.hour)*60+Number(p.minute)};
+const clockText=()=>fmt({weekday:"short",year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date(worldEpoch));
+function status(s,kind=""){const el=document.getElementById("status");el.textContent=s;el.className="status "+kind}
+function log(s){events.unshift(clockText().slice(0,22)+" · "+s);events=events.slice(0,90);document.getElementById("events").innerHTML=events.map(x=>'<div class="event">'+esc(x)+'</div>').join("")}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function distance(a,b){const R=6371000,rad=Math.PI/180,dy=(b.lat-a.lat)*rad,dx=(b.lon-a.lon)*rad,la=(a.lat+b.lat)*.5*rad;return Math.hypot(dy*R,dx*R*Math.cos(la))}
+function addEdge(a,b){if(!graph.has(a.id))graph.set(a.id,[]);if(!graph.has(b.id))graph.set(b.id,[]);const d=distance(a,b);graph.get(a.id).push({id:b.id,d});graph.get(b.id).push({id:a.id,d})}
+async function loadRoads(){
+ stop();networkReady=false;graph.clear();pois=[];roadLayer.clearLayers();poiLayer.clearLayers();agentLayer.clearLayers();routeLayer.clearLayers();agents=[];selected=null;
+ status("正在向 OpenStreetMap 请求 Des Moines 步行道路…");
+ const box=[CENTER[0]-.014,CENTER[1]-.018,CENTER[0]+.014,CENTER[1]+.018];
+ const q='[out:json][timeout:25];(way["highway"~"^(footway|path|pedestrian|steps|residential|living_street|service|unclassified|tertiary|secondary|primary)$"]('+box.join(",")+');node["leisure"~"^(park|garden|playground)$"]('+box.join(",")+');way["leisure"~"^(park|garden|playground)$"]('+box.join(",")+');node["shop"]('+box.join(",")+');way["shop"]('+box.join(",")+');node["amenity"~"^(cafe|restaurant|fast_food|library|community_centre|school|hospital|clinic|doctors|bank|post_office|university)$"]('+box.join(",")+');way["amenity"~"^(cafe|restaurant|fast_food|library|community_centre|school|hospital|clinic|doctors|bank|post_office|university)$"]('+box.join(",")+');node["office"]('+box.join(",")+');way["office"]('+box.join(",")+');node["building"~"^(commercial|industrial|retail|office|residential|apartments|house|detached|semidetached_house|terrace|dormitory)$"]('+box.join(",")+');way["building"~"^(commercial|industrial|retail|office|residential|apartments|house|detached|semidetached_house|terrace|dormitory)$"]('+box.join(",")+'););out body center;>;out skel qt;';
+ const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+ let data=null,last="";
+ for(const url of endpoints){try{const res=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain;charset=UTF-8"}});if(!res.ok)throw Error("HTTP "+res.status);data=await res.json();break}catch(e){last=e.message}}
+ if(!data){status("道路数据加载失败："+last+"。可以稍后点击“重新加载道路”。模拟保持暂停。","bad");log("Road network load failed: "+last);return}
+ const nodes=new Map();data.elements.filter(e=>e.type==="node").forEach(n=>nodes.set(n.id,{id:n.id,lat:n.lat,lon:n.lon}));
+ let ways=0;
+ data.elements.filter(e=>e.type==="way"&&e.nodes&&e.tags).forEach(w=>{
+  if(w.tags.foot==="no"||w.tags.foot==="private"||w.tags.access==="private"||w.tags.access==="no")return;
+  const hw=w.tags.highway;if((hw==="primary"||hw==="secondary")&&w.tags.foot!=="yes"&&w.tags.foot!=="designated"&&(!w.tags.sidewalk||w.tags.sidewalk==="no"))return;
+  const pts=w.nodes.map(id=>nodes.get(id)).filter(Boolean);if(pts.length<2)return;
+  ways++;
+  for(let i=1;i<pts.length;i++)addEdge(pts[i-1],pts[i]);
+  if(ways<650)L.polyline(pts.map(p=>[p.lat,p.lon]),{color:"#526b86",weight:2,opacity:.55}).addTo(roadLayer);
+ });
+ roadCount=graph.size;document.getElementById("roads").textContent=roadCount;
+ if(roadCount<20){status("找到的道路节点太少，不能可靠寻路。请稍后重试。","bad");return}
+ window.__roadResponse=data;makeNodeIndex(data);buildPOIs(data);networkReady=true;createAgents();const restored=restoreWorld();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点；找到 "+pois.length+" 个可识别地点。"+(restored?" 已恢复本地存档。":""),"good");
+ log("Walkable road graph loaded: "+ways+" ways, "+roadCount+" nodes");
+ render();map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:[8,8]});
+}
+function nearestNode(lat,lon){let best=null,bd=Infinity;for(const id of graph.keys()){const p=nodeById.get(id);if(!p)continue;const d=distance({lat,lon},p);if(d<bd){bd=d;best=id}}return best}
+let nodeById=new Map(),componentByNode=new Map();
+function rebuildNodeIndex(){nodeById.clear();for(const [id,edges] of graph){if(edges.length){} }}
+function buildComponents(){componentByNode.clear();let component=0;for(const id of graph.keys()){if(componentByNode.has(id))continue;component++;const stack=[id];componentByNode.set(id,component);while(stack.length){const cur=stack.pop();for(const e of graph.get(cur)||[]){if(!componentByNode.has(e.id)){componentByNode.set(e.id,component);stack.push(e.id)}}}}}
+function makeNodeIndex(raw){nodeById.clear();raw.elements.filter(e=>e.type==="node").forEach(n=>{if(graph.has(n.id))nodeById.set(n.id,{id:n.id,lat:n.lat,lon:n.lon})})}
+class Heap{constructor(){this.a=[]}push(x){let a=this.a;a.push(x);let i=a.length-1;while(i){let p=(i-1)>>1;if(a[p].d<=x.d)break;a[i]=a[p];i=p}a[i]=x}pop(){let a=this.a;if(!a.length)return null;const top=a[0],last=a.pop();if(a.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=a.length)break;let c=r<a.length&&a[r].d<a[l].d?r:l;if(a[c].d>=last.d)break;a[i]=a[c];i=c}a[i]=last}return top}get size(){return this.a.length}}
+function route(from,to){if(!from||!to||!graph.has(from)||!graph.has(to))return null;if(from===to)return[from];const heap=new Heap(),dist=new Map([[from,0]]),prev=new Map();heap.push({id:from,d:0});let found=false,vis=0;
+ while(heap.size&&vis<18000){const cur=heap.pop();if(cur.d!==dist.get(cur.id))continue;if(cur.id===to){found=true;break}vis++;for(const e of graph.get(cur.id)||[]){const nd=cur.d+e.d;if(nd<(dist.get(e.id)??Infinity)){dist.set(e.id,nd);prev.set(e.id,cur.id);heap.push({id:e.id,d:nd})}}}
+ if(!found)return null;const path=[to];let x=to;while(x!==from){x=prev.get(x);if(x===undefined)return null;path.push(x)}return path.reverse()
+}
+let seed=917361;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const first=["Alex","Jordan","Taylor","Morgan","Casey","Riley","Cameron","Jamie","Drew","Avery","Sam","Robin","Quinn","Parker","Racy","Blake","Hayden","Skyler","Logan","Charlie","Elliot","Maya","Noah","Zoe","Ethan","Nora","Miles","Ivy","Lucas","Aria","Owen","Lena"];
+const jobs=["Office worker","Retail employee","Student","Remote worker","Retired","Healthcare worker","Restaurant worker","Tradesperson"];
+function chooseNode(exclude,component,origin,minDistance=0,maxDistance=Infinity){const ids=[...nodeById.keys()].filter(id=>(!component||componentByNode.get(id)===component)&&id!==exclude);if(!ids.length)return null;let pool=ids;if(origin){const p=nodeById.get(origin);if(p){const ranged=ids.filter(id=>{const q=nodeById.get(id),d=distance(p,q);return d>=minDistance&&d<=maxDistance});if(ranged.length)pool=ranged}}return pool[Math.floor(rnd()*pool.length)]}
+function chooseWorkNode(home,role){const component=componentByNode.get(home),base=nodeById.get(home),kinds=role==="Student"?["school"]:["work","shop","food","civic"];const candidates=pois.filter(p=>kinds.includes(p.kind)&&componentByNode.get(p.node)===component&&distance(base,nodeById.get(p.node))>=250&&distance(base,nodeById.get(p.node))<=2200);if(!candidates.length)return null;return candidates[Math.floor(rnd()*candidates.length)].node}
+function createAgents(){
+ makeNodeIndex(window.__roadResponse);buildComponents();if(!nodeById.size){status("道路节点索引为空，无法创建 NPC。","bad");return}
+ const sizes=[3,2,4,2,3,2,3,2,3,2,3,3],residential=[...new Set(pois.filter(p=>p.kind==="home").map(p=>p.node))];
+ for(let i=residential.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[residential[i],residential[j]]=[residential[j],residential[i]]}
+ const homeNodes=residential.slice(0,sizes.length),used=new Set(homeNodes);
+ while(homeNodes.length<sizes.length){const options=[...nodeById.keys()].filter(id=>!used.has(id));if(!options.length)break;const id=options[Math.floor(rnd()*options.length)];homeNodes.push(id);used.add(id)}
+ households=[];let cursor=0;
+ sizes.forEach((size,index)=>{const home=homeNodes[index]||chooseNode();const members=first.slice(cursor,cursor+size).map((_,j)=>"NPC-"+String(cursor+j+1).padStart(3,"0"));households.push({id:"HH-"+String(index+1).padStart(2,"0"),home,members,createdAt:worldEpoch,sharedFunds:300+Math.floor(rnd()*1700)});cursor+=size});
+ const householdFor=new Map();households.forEach(h=>h.members.forEach((id,index)=>householdFor.set(id,{household:h,index})));
+ agents=first.map((name,i)=>{
+  const id="NPC-"+String(i+1).padStart(3,"0"),role=jobs[i%jobs.length],family=householdFor.get(id),household=family.household,home=household.home,work=chooseWorkNode(home,role)||chooseNode(home,componentByNode.get(home),home,300,1800)||chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
+  const age=role==="Retired"?67+Math.floor(rnd()*13):role==="Student"?18+Math.floor(rnd()*7):24+Math.floor(rnd()*35);
+  const familyRole=family.index===0?"Household head":family.index===1?"Partner / relative":age<22?"Child / student":"Relative";
+  return{id,name,role,age,familyRole,householdId:household.id,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),traits:{sociability:.2+rnd()*.8,orderliness:.2+rnd()*.8},needs:{hunger:20+rnd()*35,energy:55+rnd()*35,social:25+rnd()*45,hygiene:15+rnd()*35},money:35+Math.floor(rnd()*260),relationships:{},socialCooldowns:{},lastSocialAt:0,lastMealAt:0,marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}
+ });
+ households.forEach(h=>{const members=h.members.map(id=>agents.find(a=>a.id===id)).filter(Boolean);members.forEach(a=>members.forEach(b=>{if(a!==b)a.relationships[b.id]=48}))});
+ agents.forEach(a=>{const p=nodeById.get(a.home);a.marker=L.circleMarker([p.lat,p.lon],{radius:6,color:a.color,fillColor:a.color,fillOpacity:.95,weight:1}).addTo(agentLayer);a.marker.on("click",()=>{selected=a;renderDetails()})});
+ document.getElementById("population").textContent=agents.length;document.getElementById("count").textContent=agents.length+" agents · "+households.length+" households";log(agents.length+" agents initialized in "+households.length+" households");
+}
+function buildPOIs(raw){const seen=new Set();raw.elements.forEach(e=>{if(!e.tags)return;const t=e.tags;let kind=null,label=null;if(t.building&&["residential","apartments","house","detached","semidetached_house","terrace","dormitory"].includes(t.building)){kind="home";label=t.name||"Residential building"}else if(t.leisure&&["park","garden","playground"].includes(t.leisure)){kind="park";label=t.name||({park:"Public park",garden:"Garden",playground:"Playground"}[t.leisure])}else if(t.shop){kind="shop";label=t.name||"Local shop"}else if(t.amenity&&["cafe","restaurant","fast_food"].includes(t.amenity)){kind="food";label=t.name||({cafe:"Cafe",restaurant:"Restaurant",fast_food:"Food shop"}[t.amenity])}else if(t.amenity==="school"||t.amenity==="university"){kind="school";label=t.name||t.amenity}else if(t.office||["commercial","industrial","retail","office"].includes(t.building)||t.amenity&&["hospital","clinic","doctors","bank","post_office"].includes(t.amenity)){kind="work";label=t.name||t.office||t.building||t.amenity}else if(t.amenity&&["library","community_centre"].includes(t.amenity)){kind="civic";label=t.name||t.amenity.replaceAll("_"," ")}if(!kind)return;const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return;const key=e.type+":"+e.id;if(seen.has(key))return;seen.add(key);const node=nearestNode(lat,lon);if(!node)return;const p=nodeById.get(node);if(distance({lat,lon},p)>140)return;pois.push({id:key,kind,label,lat,lon,node,name:t.name||label});L.circleMarker([lat,lon],{radius:4,color:kind==="park"?"#86efac":kind==="shop"?"#fbbf24":kind==="food"?"#fb923c":"#93c5fd",weight:1,fillOpacity:.75}).bindTooltip(label).addTo(poiLayer)});}
+function randomDestination(a,kind){const component=componentByNode.get(a.home),base=nodeById.get(a.home),wanted=kind==="park"?["park"]:kind==="shop"?["shop","food"]:["food","shop","civic"];const candidates=pois.filter(p=>wanted.includes(p.kind)&&componentByNode.get(p.node)===component&&distance(base,nodeById.get(p.node))>=100&&distance(base,nodeById.get(p.node))<=1800);if(candidates.length){let best=null,score=Infinity;for(const p of candidates){const d=distance(base,nodeById.get(p.node)),target=kind==="park"?750:kind==="shop"?550:650,s=Math.abs(d-target)+rnd()*180;if(s<score){score=s;best=p}}return best.node}const ids=[...nodeById.keys()].filter(id=>componentByNode.get(id)===component);return ids[Math.floor(rnd()*ids.length)]||a.home}
+function cachedDestination(a,key,kind){if(!a.destCache)a.destCache={};if(!a.destCache[key])a.destCache[key]=randomDestination(a,kind);return a.destCache[key]}
+function planFor(a,m){
+ const t=(m+a.offset+1440)%1440;
+ if(a.activity==="Getting food"&&a.needs.hunger>35)return["Getting food","Food venue",cachedDestination(a,"urgent-food","food")];
+ if(a.needs.hunger>88&&t>390&&t<1300){const food=cachedDestination(a,"urgent-food","food");if(food)return["Getting food","Food venue",food]}
+ if(a.activity==="Resting"&&a.needs.energy<45)return["Resting","Home",a.home];
+ if(a.needs.energy<12&&t>600&&t<1320)return["Resting","Home",a.home];
+ if(a.needs.social>92&&t>600&&t<1260&&a.traits.sociability>.58)return["Seeking company","Social place",cachedDestination(a,"social-place",a.leisure>.55?"park":"shop")];
+ if(t<365)return["Sleeping","Home",a.home];
+ if(a.role==="Retired"){
+  if(t<520)return["Breakfast / morning routine","Home",a.home];
+  if(t<710)return["Walking / errands","Neighborhood",cachedDestination(a,"retired-walk","park")];
+  if(t<850)return["Lunch","Local stop",cachedDestination(a,"retired-lunch","shop")];
+  if(t<1030)return["Personal time","Neighborhood",cachedDestination(a,"retired-afternoon","park")];
+  if(t<1260)return["At home","Home",a.home];
+  return["Preparing for sleep","Home",a.home]
+ }
+ const start=470+(a.offset%35),lunch=a.lunch,end=a.endWork;
+ if(t<start)return["Morning routine","Home",a.home];
+ if(t<lunch)return[a.role==="Student"?"Studying":"Working","Workplace",a.work];
+ if(t<lunch+55)return["Lunch break","Local stop",cachedDestination(a,"lunch-stop","shop")];
+ if(t<end)return[a.role==="Student"?"Classes / study":"Working","Workplace",a.work];
+ if(t<end+65)return["Commuting home","Home",a.home];
+ if(t<1210&&a.leisure>.27)return["Leisure / social time","Neighborhood",cachedDestination(a,"evening-leisure",a.leisure>.65?"park":"shop")];
+ return["At home","Home",a.home]
+}
+function setPlan(a,p){
+ const key=p[0]+"|"+p[2];if(a.lastPlan===key){if(a.blocked&&worldEpoch>=(a.retryAt||0))a.lastPlan="";else return}a.lastPlan=key;
+ if(a.dest===p[2]){a.activity=p[0];a.destLabel=p[1];return}
+ const start=nearestNode(a.lat,a.lon);const r=route(start,p[2]);if(!r){a.blocked=true;a.moving=false;a.retryAt=worldEpoch+15*MINUTE;a.activity="Route unavailable";log(a.name+" cannot reach "+p[1]+" (disconnected road graph); retry scheduled");return}
+ a.path=r;a.pathIndex=0;a.edgeProgress=0;if(start&&nodeById.has(start)){a.lat=nodeById.get(start).lat;a.lon=nodeById.get(start).lon}a.dest=p[2];a.destLabel=p[1];a.activity=p[0];a.blocked=false;a.moving=r.length>1;
+ if(a.moving)log(a.name+" started walking to "+p[1]);else log(a.name+" is at "+p[1]);if(selected===a)drawSelectedRoute()
+}
+function move(a){
+ if(!a.moving)return;let budget=a.speed;
+ while(budget>0&&a.pathIndex<a.path.length-1){
+  const from=nodeById.get(a.path[a.pathIndex]),to=nodeById.get(a.path[a.pathIndex+1]);if(!from||!to){a.moving=false;a.blocked=true;a.lastPlan="";a.activity="Route data missing";return}
+  const len=distance(from,to),remain=len-a.edgeProgress,step=Math.min(budget,remain);a.edgeProgress+=step;budget-=step;
+  const f=len?Math.min(1,a.edgeProgress/len):1;a.lat=from.lat+(to.lat-from.lat)*f;a.lon=from.lon+(to.lon-from.lon)*f;
+  if(a.edgeProgress>=len-.01){a.pathIndex++;a.edgeProgress=0;a.lat=to.lat;a.lon=to.lon}
+ }
+ if(a.pathIndex>=a.path.length-1){a.moving=false;a.lat=nodeById.get(a.dest).lat;a.lon=nodeById.get(a.dest).lon;log(a.name+" arrived at "+a.destLabel)}
+}
+function updateNeeds(a,m){
+ const asleep=m<365||a.activity==="Sleeping",resting=a.activity==="Resting",atHome=!a.moving&&a.dest===a.home;
+ a.needs.hunger=Math.min(100,a.needs.hunger+.055);
+ a.needs.energy=Math.max(0,Math.min(100,a.needs.energy+(asleep?.18:resting?.12:-.065)));
+ a.needs.social=Math.min(100,a.needs.social+.022);
+ a.needs.hygiene=Math.min(100,a.needs.hygiene+.018);
+ if(!a.moving&&a.dest!==a.home&&(a.activity.includes("Lunch")||a.activity==="Getting food")&&a.needs.hunger>5){a.needs.hunger=Math.max(5,a.needs.hunger-1.15);a.lastMealAt=worldEpoch;a.money=Math.max(0,a.money-.025)}
+ if(atHome&&a.needs.hygiene>75&&a.activity!=="Sleeping")a.needs.hygiene=Math.max(20,a.needs.hygiene-(.12+a.traits.orderliness*.12));
+}
+function processSocialInteractions(){
+ let conversations=0;
+ for(let i=0;i<agents.length&&conversations<3;i++)for(let j=i+1;j<agents.length&&conversations<3;j++){
+  const a=agents[i],b=agents[j];if(a.moving||b.moving)continue;
+  if(distance({lat:a.lat,lon:a.lon},{lat:b.lat,lon:b.lon})>14)continue;
+  if(a.needs.social<48&&b.needs.social<48)continue;
+  if(worldEpoch-(a.socialCooldowns[b.id]||0)<45*MINUTE)continue;
+  if(worldEpoch-a.lastSocialAt<12*MINUTE||worldEpoch-b.lastSocialAt<12*MINUTE)continue;
+  if(rnd()>.25+(a.traits.sociability+b.traits.sociability)*.2)continue;
+  a.socialCooldowns[b.id]=worldEpoch;b.socialCooldowns[a.id]=worldEpoch;a.lastSocialAt=b.lastSocialAt=worldEpoch;
+  a.needs.social=Math.max(5,a.needs.social-22);b.needs.social=Math.max(5,b.needs.social-22);
+  a.relationships[b.id]=Math.min(100,(a.relationships[b.id]||0)+1.5);b.relationships[a.id]=Math.min(100,(b.relationships[a.id]||0)+1.5);
+  log(a.name+" talked with "+b.name+(a.householdId===b.householdId?" at home":" in the neighborhood"));conversations++;
+ }
+}
+function tick(){worldEpoch+=MINUTE;const m=localMinute();agents.forEach(a=>{const p=planFor(a,m);setPlan(a,p);move(a);updateNeeds(a,m);a.marker.setLatLng([a.lat,a.lon])});processSocialInteractions();if(worldEpoch-lastAutosave>=10*MINUTE)saveWorld(true);render()}
+function render(){document.getElementById("clock").textContent=clockText();document.getElementById("moving").textContent=agents.filter(a=>a.moving).length;document.getElementById("npcList").innerHTML=agents.map(a=>'<div class="npc" data-id="'+a.id+'"><b>'+a.id+'</b> · '+esc(a.name)+'<small>'+esc(a.role)+' · '+esc(a.activity)+(a.moving?" · walking":"")+'</small></div>').join("");document.querySelectorAll(".npc").forEach(el=>el.addEventListener("click",()=>{selected=agents.find(a=>a.id===el.dataset.id);if(selected){map.panTo([selected.lat,selected.lon]);drawSelectedRoute();renderDetails()}}));if(selected)renderDetails()}
+function drawSelectedRoute(){routeLayer.clearLayers();if(!selected||!selected.path)return;const pts=selected.path.map(id=>nodeById.get(id)).filter(Boolean).map(p=>[p.lat,p.lon]);if(pts.length>1)L.polyline(pts,{color:"#38bdf8",weight:4,opacity:.9,dashArray:"7 5"}).addTo(routeLayer)}
+function renderDetails(){if(!selected)return;const a=selected;document.getElementById("details").innerHTML="<b>"+esc(a.id)+" · "+esc(a.name)+"</b><br>Age: "+a.age+"<br>Occupation: "+esc(a.role)+"<br>Household: "+esc(a.householdId)+" · "+esc(a.familyRole)+"<br>Needs — Hunger: "+a.needs.hunger.toFixed(0)+" / Energy: "+a.needs.energy.toFixed(0)+" / Social: "+a.needs.social.toFixed(0)+" / Hygiene: "+a.needs.hygiene.toFixed(0)+"<br>Money: $"+a.money.toFixed(2)+"<br>Activity: "+esc(a.activity)+"<br>Destination: "+esc(a.destLabel)+"<br>Movement: "+(a.moving?"Walking along road":"Stationary")+"<br>Route nodes remaining: "+Math.max(0,a.path.length-1-a.pathIndex)+"<br>Walking speed: "+a.speed.toFixed(0)+" m/min<br>Home node: "+a.home+"<br>Destination node: "+a.dest+"<br>Position: "+a.lat.toFixed(5)+", "+a.lon.toFixed(5)+(a.blocked?'<br><span class="bad">Route blocked — no off-road movement</span>':"")}
+const SAVE_KEY="reality-kernel-living-city-v1";
+function saveWorld(silent=false){
+ try{
+  const payload={version:1,savedAt:Date.now(),worldEpoch,households,events:events.slice(0,90),agents:agents.map(a=>({id:a.id,name:a.name,role:a.role,age:a.age,familyRole:a.familyRole,householdId:a.householdId,home:a.home,work:a.work,lat:a.lat,lon:a.lon,dest:a.dest,destLabel:a.destLabel,activity:a.activity,path:a.path,pathIndex:a.pathIndex,edgeProgress:a.edgeProgress,moving:a.moving,speed:a.speed,offset:a.offset,lunch:a.lunch,endWork:a.endWork,leisure:a.leisure,traits:a.traits,needs:a.needs,money:a.money,relationships:a.relationships,socialCooldowns:a.socialCooldowns,lastSocialAt:a.lastSocialAt,lastMealAt:a.lastMealAt,lastPlan:a.lastPlan,blocked:a.blocked,retryAt:a.retryAt,destCache:a.destCache}))};
+  window.localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutosave=worldEpoch;
+  if(!silent){status("世界存档已保存。","good");log("World state saved locally")}
+  return true;
+ }catch(e){if(!silent)status("保存失败："+e.message,"bad");return false}
+}
+function restoreWorld(){
+ try{
+  const raw=window.localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const data=JSON.parse(raw);if(data.version!==1||!Array.isArray(data.agents))return false;
+  const validNodes=arr=>Array.isArray(arr)&&arr.length>0&&arr.every(id=>nodeById.has(id));
+  if(Number.isFinite(data.worldEpoch))worldEpoch=data.worldEpoch;
+  if(Array.isArray(data.households))households=data.households;
+  if(Array.isArray(data.events))events=data.events.slice(0,90);
+  data.agents.forEach(saved=>{
+   const a=agents.find(x=>x.id===saved.id);if(!a||!nodeById.has(saved.home)||!nodeById.has(saved.work))return;
+   const keys=["name","role","age","familyRole","householdId","home","work","lat","lon","dest","destLabel","activity","pathIndex","edgeProgress","moving","speed","offset","lunch","endWork","leisure","money","lastSocialAt","lastMealAt","lastPlan","blocked","retryAt"];
+   keys.forEach(k=>{if(saved[k]!==undefined)a[k]=saved[k]});
+   if(nodeById.has(a.dest)===false)a.dest=a.home;
+   if(validNodes(saved.path)){a.path=saved.path.slice();a.pathIndex=Math.max(0,Math.min(a.path.length-1,Number(saved.pathIndex)||0));a.edgeProgress=Math.max(0,Number(saved.edgeProgress)||0)}
+   else{a.path=[a.dest];a.pathIndex=0;a.edgeProgress=0;a.moving=false;a.blocked=false}
+   ["traits","needs","relationships","socialCooldowns","destCache"].forEach(k=>{if(saved[k]&&typeof saved[k]==="object")a[k]={...saved[k]}});
+   if(!Number.isFinite(a.lat)||!Number.isFinite(a.lon)){const p=nodeById.get(a.home);a.lat=p.lat;a.lon=p.lon}
+   a.marker.setLatLng([a.lat,a.lon]);
+  });
+  lastAutosave=worldEpoch;render();log("Saved world restored");return true;
+ }catch(e){status("存档无法读取："+e.message,"bad");return false}
+}
+function stop(){if(timer){clearInterval(timer);timer=null}document.getElementById("start").textContent="开始运行"}
+function start(){if(!networkReady||timer)return;timer=setInterval(tick,1000);document.getElementById("start").textContent="运行中";status("Simulation running · 1 real second = 1 simulated minute","good")}
+document.getElementById("start").onclick=start;
+document.getElementById("pause").onclick=()=>{stop();status("Simulation paused")};
+document.getElementById("step").onclick=()=>{stop();if(!networkReady){status("道路网络尚未就绪，暂时不能推进。","warn");return}for(let i=0;i<10;i++)tick();status("已推进10分钟。","good")};
+document.getElementById("reload").onclick=loadRoads;
+document.getElementById("save").onclick=()=>saveWorld(false);
+document.getElementById("load").onclick=()=>{if(networkReady){const ok=restoreWorld();if(ok)status("已读取本地世界存档。","good");else status("没有可用的本地存档。","warn")}else status("请先加载道路网络。","warn")};
+render();loadRoads();
+</script>
+</body>
+</html>
