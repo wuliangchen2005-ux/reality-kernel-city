@@ -97,7 +97,13 @@ try {
   await page.reload();
   await page.locator("#command").fill("坐下");
   await page.locator("#send").click();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "the player must remain standing while approaching the bench");
+  assert.match(await page.locator("#response").textContent(), /开始走向公园长椅/, "sitting should begin with a physical approach");
+  const beforeBenchArrival = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
+  assert.equal(beforeBenchArrival.x, 11.5, "requesting to sit must not teleport the player to the bench");
   await page.waitForFunction(() => document.querySelector("#poseStatus").textContent.includes("坐在公园长椅上"), null, { timeout: 12000 });
+  const seatedPosition = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
+  assert.ok(Math.hypot(seatedPosition.x - 14.5, seatedPosition.y - 10.5) < 0.3, "player should sit only after physically reaching the bench");
   assert.equal(await page.locator("#standUp").isVisible(), true, "sitting should reveal the stand-up control");
   await page.locator("#standUp").click();
   assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "stand-up should restore the standing posture");
@@ -108,6 +114,7 @@ try {
   });
   await page.reload();
   await page.locator("#restPark").click();
+  await page.waitForFunction(() => document.querySelector("#poseStatus").textContent.includes("坐在公园长椅上"), null, { timeout: 12000 });
   assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：坐在公园长椅上", "park rest should use the seated posture");
   const rested = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
   assert.ok(rested.energy > 70, "resting on the bench should restore energy");
