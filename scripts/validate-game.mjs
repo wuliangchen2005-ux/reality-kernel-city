@@ -29,7 +29,7 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*1\.1/i, "Expected current prototype marker build 1.0 was not found.");
+requireMatch(/build\s*1\.2/i, "Expected current prototype marker build 1.0 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
@@ -37,6 +37,13 @@ requireMatch(/hairStyle:'ponytail'/, "Distinct resident hair silhouettes are mis
 requireMatch(/look\.item==='apron'/, "Occupation-specific clothing details are missing.");
 requireMatch(/function mailbox\(x,y\)/, "Street mailbox props are missing.");
 requireMatch(/function car\(x,y,color/, "Vehicle props are missing.");
+requireMatch(/const trafficCars=\[/, "Independent moving traffic entities are missing.");
+requireMatch(/function advanceTraffic\(realSeconds\)/, "Traffic movement update is missing.");
+requireMatch(/trafficCars\.forEach\(v=>car\(v\.x,v\.y,v\.color\)\)/, "Traffic entities are not rendered from live positions.");
+requireMatch(/building\(13,1,3,4,'police','POLICE'\)/, "Police station model is missing.");
+requireMatch(/building\(13,12,3,4,'fire','FIRE STATION'\)/, "Fire station model is missing.");
+requireMatch(/kind==='police'/, "Police station architecture palette is missing.");
+requireMatch(/kind==='fire'/, "Fire station architecture palette is missing.");
 requireMatch(/function bicycle\(x,y\)/, "Bicycle prop is missing.");
 requireMatch(/function flowerBed\(x,y\)/, "Flower-bed props are missing.");
 requireMatch(/const raw=Math\.sin\(\(x\+17\)/, "Deterministic ground variation is missing.");
