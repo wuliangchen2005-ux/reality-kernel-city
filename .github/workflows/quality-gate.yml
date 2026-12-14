@@ -2,7 +2,7 @@ name: Reality Kernel Quality Gate
 
 on:
   push:
-    branches: [main, "autonomous/**", "feature/**"]
+    branches: [main, "autonomous/**", "feature/**", "autonomous-dev-foundation"]
   pull_request:
     branches: [main]
   schedule:
