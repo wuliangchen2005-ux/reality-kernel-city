@@ -46,6 +46,8 @@ requireMatch(/id="homeInterior"/, "Illustrated home interior is missing.");
 requireMatch(/function drawHomeInterior\(\)/, "Home interior renderer is missing.");
 requireMatch(/function sleepInBed\(\)/, "Explicit sleep interaction is missing.");
 requireMatch(/advanceWorldMinutes\(420\)/, "Seven-hour sleep must advance the world simulation.");
+requireMatch(/arrival===openHome\?\x27rk:home\x27/, "Home arrival must route into the home interior.");
+requireMatch(/target===\x27rk:home\x27\)openHome\(\)/, "Home arrival callback is missing.");
 requireMatch(/function handleLifeCommand/, "Life-action command handling is missing.");
 requireMatch(/function buyItem/, "Purchasing logic is missing.");
 requireMatch(/function eatItem/, "Food-use logic is missing.");
