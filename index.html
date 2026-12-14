@@ -34,7 +34,7 @@
 const CENTER=[41.5868,-93.6250],TZ="America/Chicago",MINUTE=60000;
 const map=L.map("map").setView(CENTER,15);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
-const roadLayer=L.layerGroup().addTo(map),agentLayer=L.layerGroup().addTo(map);
+const roadLayer=L.layerGroup().addTo(map),agentLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map);
 let graph=new Map(),roadCount=0,agents=[],events=[],timer=null,selected=null,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),networkReady=false;
 const fmt=(opts)=>new Intl.DateTimeFormat("en-US",{timeZone:TZ,...opts});
 const localParts=()=>{const p=fmt({year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(worldEpoch));const o={};p.forEach(x=>o[x.type]=x.value);return o};
@@ -46,7 +46,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 function distance(a,b){const R=6371000,rad=Math.PI/180,dy=(b.lat-a.lat)*rad,dx=(b.lon-a.lon)*rad,la=(a.lat+b.lat)*.5*rad;return Math.hypot(dy*R,dx*R*Math.cos(la))}
 function addEdge(a,b){if(!graph.has(a.id))graph.set(a.id,[]);if(!graph.has(b.id))graph.set(b.id,[]);const d=distance(a,b);graph.get(a.id).push({id:b.id,d});graph.get(b.id).push({id:a.id,d})}
 async function loadRoads(){
- stop();networkReady=false;graph.clear();roadLayer.clearLayers();agentLayer.clearLayers();agents=[];selected=null;
+ stop();networkReady=false;graph.clear();roadLayer.clearLayers();agentLayer.clearLayers();routeLayer.clearLayers();agents=[];selected=null;
  status("正在向 OpenStreetMap 请求 Des Moines 步行道路…");
  const box=[CENTER[0]-.014,CENTER[1]-.018,CENTER[0]+.014,CENTER[1]+.018];
  const q='[out:json][timeout:25];(way["highway"~"^(footway|path|pedestrian|steps|residential|living_street|service|unclassified|tertiary|secondary|primary)$"]('+box.join(",")+'););out body;>;out skel qt;';
@@ -117,7 +117,7 @@ function setPlan(a,p){
  if(a.dest===p[2]){a.activity=p[0];a.destLabel=p[1];return}
  const start=nearestNode(a.lat,a.lon);const r=route(start,p[2]);if(!r){a.blocked=true;a.moving=false;a.activity="Route unavailable";log(a.name+" cannot reach "+p[1]+" (disconnected road graph)");return}
  a.path=r;a.pathIndex=0;a.edgeProgress=0;if(start&&nodeById.has(start)){a.lat=nodeById.get(start).lat;a.lon=nodeById.get(start).lon}a.dest=p[2];a.destLabel=p[1];a.activity=p[0];a.blocked=false;a.moving=r.length>1;
- if(a.moving)log(a.name+" started walking to "+p[1]);else log(a.name+" is at "+p[1])
+ if(a.moving)log(a.name+" started walking to "+p[1]);else log(a.name+" is at "+p[1]);if(selected===a)drawSelectedRoute()
 }
 function move(a){
  if(!a.moving)return;let budget=a.speed;
@@ -130,7 +130,8 @@ function move(a){
  if(a.pathIndex>=a.path.length-1){a.moving=false;a.lat=nodeById.get(a.dest).lat;a.lon=nodeById.get(a.dest).lon;log(a.name+" arrived at "+a.destLabel)}
 }
 function tick(){worldEpoch+=MINUTE;const m=localMinute();agents.forEach(a=>{const p=planFor(a,m);setPlan(a,p);move(a);a.marker.setLatLng([a.lat,a.lon])});render()}
-function render(){document.getElementById("clock").textContent=clockText();document.getElementById("moving").textContent=agents.filter(a=>a.moving).length;document.getElementById("npcList").innerHTML=agents.map(a=>'<div class="npc" data-id="'+a.id+'"><b>'+a.id+'</b> · '+esc(a.name)+'<small>'+esc(a.role)+' · '+esc(a.activity)+(a.moving?" · walking":"")+'</small></div>').join("");document.querySelectorAll(".npc").forEach(el=>el.addEventListener("click",()=>{selected=agents.find(a=>a.id===el.dataset.id);if(selected){map.panTo([selected.lat,selected.lon]);renderDetails()}}));if(selected)renderDetails()}
+function render(){document.getElementById("clock").textContent=clockText();document.getElementById("moving").textContent=agents.filter(a=>a.moving).length;document.getElementById("npcList").innerHTML=agents.map(a=>'<div class="npc" data-id="'+a.id+'"><b>'+a.id+'</b> · '+esc(a.name)+'<small>'+esc(a.role)+' · '+esc(a.activity)+(a.moving?" · walking":"")+'</small></div>').join("");document.querySelectorAll(".npc").forEach(el=>el.addEventListener("click",()=>{selected=agents.find(a=>a.id===el.dataset.id);if(selected){map.panTo([selected.lat,selected.lon]);drawSelectedRoute();renderDetails()}}));if(selected)renderDetails()}
+function drawSelectedRoute(){routeLayer.clearLayers();if(!selected||!selected.path)return;const pts=selected.path.map(id=>nodeById.get(id)).filter(Boolean).map(p=>[p.lat,p.lon]);if(pts.length>1)L.polyline(pts,{color:"#38bdf8",weight:4,opacity:.9,dashArray:"7 5"}).addTo(routeLayer)}
 function renderDetails(){if(!selected)return;const a=selected;document.getElementById("details").innerHTML="<b>"+esc(a.id)+" · "+esc(a.name)+"</b><br>Occupation: "+esc(a.role)+"<br>Activity: "+esc(a.activity)+"<br>Destination: "+esc(a.destLabel)+"<br>Movement: "+(a.moving?"Walking along road":"Stationary")+"<br>Route nodes remaining: "+Math.max(0,a.path.length-1-a.pathIndex)+"<br>Walking speed: "+a.speed.toFixed(0)+" m/min<br>Home node: "+a.home+"<br>Destination node: "+a.dest+"<br>Position: "+a.lat.toFixed(5)+", "+a.lon.toFixed(5)+(a.blocked?'<br><span class="bad">Route blocked — no off-road movement</span>':"")}
 function stop(){if(timer){clearInterval(timer);timer=null}document.getElementById("start").textContent="开始运行"}
 function start(){if(!networkReady||timer)return;timer=setInterval(tick,1000);document.getElementById("start").textContent="运行中";status("Simulation running · 1 real second = 1 simulated minute","good")}
