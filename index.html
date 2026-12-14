@@ -35,7 +35,7 @@ const CENTER=[41.5868,-93.6250],TZ="America/Chicago",MINUTE=60000;
 const map=L.map("map").setView(CENTER,15);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
 const roadLayer=L.layerGroup().addTo(map),poiLayer=L.layerGroup().addTo(map),agentLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map);
-let graph=new Map(),roadCount=0,agents=[],pois=[],households=[],events=[],timer=null,selected=null,lastAutosave=worldEpoch,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),networkReady=false;
+let graph=new Map(),roadCount=0,agents=[],pois=[],households=[],events=[],timer=null,selected=null,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),lastAutosave=worldEpoch,networkReady=false;
 const fmt=(opts)=>new Intl.DateTimeFormat("en-US",{timeZone:TZ,...opts});
 const localParts=()=>{const p=fmt({year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(worldEpoch));const o={};p.forEach(x=>o[x.type]=x.value);return o};
 const localMinute=()=>{const p=localParts();return Number(p.hour)*60+Number(p.minute)};
