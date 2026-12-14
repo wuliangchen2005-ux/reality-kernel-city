@@ -5,7 +5,7 @@
 
 .life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden],.home-sheet[hidden]{display:none}.home-sheet{position:fixed;z-index:21;inset:0;background:#071018e8;display:grid;place-items:center;padding:18px}.home-card{width:min(440px,100%);background:#202d32;border:1px solid #65766c;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.home-card canvas{width:100%;height:auto;border-radius:9px;border:1px solid #66796b;margin:12px 0;background:#b6a58b}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
 </style></head><body>
-<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.8</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.8</span></header>
+<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.9</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.9</span></header>
 <main><section>
 <div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">12</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
 <div class="scene"><canvas id="game" width="768" height="544" aria-label="Small Town illustrated living world"></canvas></div>
@@ -19,11 +19,11 @@
   <div class="life-stat"><b id="playerEnergy">85</b><small>精力</small><div class="life-bar"><i id="energyBar" style="width:85%"></i></div></div>
   <div class="life-stat"><b id="playerMood">平静</b><small>状态</small></div>
  </div>
- <div class="muted" id="inventory">背包：空</div>
+ <div class="muted" id="inventory">背包：空</div><div class="muted" id="poseStatus">当前姿势：站立</div>
  <div style="margin:10px 0 5px"><b>今日生活目标</b><div id="dailyTasks"></div></div>
  <div class="life-actions">
   <button id="goStore">前往便利店</button><button id="goPark" class="secondary">去公园</button>
-  <button id="restPark" class="secondary">在公园休息</button><button id="sleepHome" class="secondary">回家睡觉</button>
+  <button id="restPark" class="secondary">在公园休息</button><button id="standUp" class="secondary" hidden>站起来</button><button id="sleepHome" class="secondary">回家睡觉</button>
   <button id="eatFood" class="secondary">吃东西</button><button id="drinkCoffee" class="secondary">喝咖啡</button>
  </div>
 </div>
@@ -65,7 +65,7 @@ const defs=[
  ['Oliver','维修工','homeB','town',16.3,9.4,'白天处理镇上的维修工作，偶尔在公园歇脚。','工具、房屋、邻居','最近有几户人家需要修理门窗。']
 ];
 const defaults=defs.map((d,i)=>({id:i+1,name:d[0],role:d[1],home:d[2],work:d[3],x:d[4],y:d[5],routine:d[6],topics:d[7],fact:d[8],speed:([.48,.58,.38,.52,.62,.55,.42,.72][i]||.5),hunger:rand(12,38),energy:rand(62,96),social:rand(28,66),mood:'平静',goal:null,path:[],pathIndex:0,goalName:'',memory:[],relation:0,socialLinks:{},conversation:null,lastSocial:-99,workShift:rand(0,35),personality:(['健谈','谨慎','温和','忙碌','友善','务实','安静','外向','热心','务实','开朗','沉稳'][i]||'温和'),homeHours:([22,22,21,23,20,22,22,1,22,22,21,22][i]??22)}));
-let minutes=7*60+43,day=1,running=true,selected=3,events=[],activeTalk=null,player={x:11.5,y:9.8,dir:'down',path:[],pathIndex:0,moveTarget:null,cash:35,hunger:28,energy:85,inventory:{sandwich:0,coffee:0,water:0}},last=performance.now(),acc=0,worldSeconds=0;
+let minutes=7*60+43,day=1,running=true,selected=3,events=[],activeTalk=null,player={x:11.5,y:9.8,dir:'down',pose:'standing',path:[],pathIndex:0,moveTarget:null,cash:35,hunger:28,energy:85,inventory:{sandwich:0,coffee:0,water:0}},last=performance.now(),acc=0,worldSeconds=0;
 let lifeTasks={bought:false,ate:false,talked:false,park:false,rewarded:false};
 function load(){try{let s=JSON.parse(localStorage.getItem('rk_smalltown_v03')||localStorage.getItem('rk_smalltown_v02'));if(!s)return;minutes=s.minutes??minutes;day=s.day??1;if(s.lifeTasks)lifeTasks={...lifeTasks,...s.lifeTasks};player={...player,...s.player,path:[],inventory:{sandwich:0,coffee:0,water:0,...(s.player?.inventory||{})}};agents.forEach(a=>{let saved=s.agents?.find(x=>x.id===a.id);if(saved)Object.assign(a,saved,{path:[],conversation:null})});events=s.events||[]}catch(e){}}
 const agents=defaults;load();
@@ -151,7 +151,7 @@ function updateAgent(a,simMinutes,realSeconds){
  refreshMood(a);
 }
 function nearestAgent(){return agents.map(a=>({a,d:dist(a,player)})).sort((x,y)=>x.d-y.d)[0]}
-function beginTalk(a){if(!a)return;if(dist(a,player)>2.5){let p=findPath(player.x,player.y,a.x,a.y);if(!p.length){say('你和'+a.name+'之间的路线暂时无法通行。');return}player.path=p;player.pathIndex=0;player.moveTarget=a.id;say('你朝'+a.name+'走去。走近后可以开始交谈。');return}if(a.conversation&&a.conversation.with){const oldPartner=agents.find(x=>x.id===a.conversation.with);if(oldPartner){oldPartner.conversation=null;oldPartner.mood='平静';}}activeTalk=a.id;a.conversation={with:0,started:minutes};a.mood='正在交谈';selected=a.id;$('chatbox').hidden=false;$('chatTitle').textContent='与 '+a.name+' 交谈';$('chatStatus').textContent=' · '+a.personality;$('chatLines').innerHTML='<div class="chatline"><strong>'+a.name+'：</strong>你好。'+a.fact+'</div>';a.memory.push({time:time(),text:'与玩家开始交谈'});completeLifeTask('talked');a.memory=a.memory.slice(-12);say('你走近了'+a.name+'，开始交谈。你可以选择话题，或在上方自由输入问题。');renderDetail();log('你开始和'+a.name+'交谈。')}
+function beginTalk(a){if(!a)return;if(dist(a,player)>2.5){let p=findPath(player.x,player.y,a.x,a.y);if(!p.length){say('你和'+a.name+'之间的路线暂时无法通行。');return}player.path=p;player.pathIndex=0;player.moveTarget=a.id;player.pose='standing';say('你朝'+a.name+'走去。走近后可以开始交谈。');return}if(a.conversation&&a.conversation.with){const oldPartner=agents.find(x=>x.id===a.conversation.with);if(oldPartner){oldPartner.conversation=null;oldPartner.mood='平静';}}activeTalk=a.id;a.conversation={with:0,started:minutes};a.mood='正在交谈';selected=a.id;$('chatbox').hidden=false;$('chatTitle').textContent='与 '+a.name+' 交谈';$('chatStatus').textContent=' · '+a.personality;$('chatLines').innerHTML='<div class="chatline"><strong>'+a.name+'：</strong>你好。'+a.fact+'</div>';a.memory.push({time:time(),text:'与玩家开始交谈'});completeLifeTask('talked');a.memory=a.memory.slice(-12);say('你走近了'+a.name+'，开始交谈。你可以选择话题，或在上方自由输入问题。');renderDetail();log('你开始和'+a.name+'交谈。')}
 function topicReply(a,topic){
  const h=Math.floor(minutes/60)%24;
  if(topic==='bye'){a.conversation=null;a.mood='平静';activeTalk=null;$('chatbox').hidden=true;say('你结束了和'+a.name+'的交谈。');log('你和'+a.name+'结束交谈。');return}
@@ -227,7 +227,7 @@ function execute(raw){let s=raw.trim(),low=s.toLowerCase();if(!s)return;if(handl
  if(/观察|环顾|看看周围|周围有什么/.test(s)){let near=agents.filter(a=>dist(a,player)<5);say('你环顾四周。附近有'+near.length+'位居民：'+(near.length?near.map(a=>a.name+'（'+a.mood+'）').join('、'):'暂时没有居民')+'。');return}
  if(/谁|附近的人|周围的人/.test(s)){let n=nearestAgent();say(n.d<6?'离你最近的是'+n.a.name+'，'+n.a.role+'，距离约'+n.d.toFixed(1)+'格。':'附近没有居民。');return}
  if(/聊|交谈|说话|问问/.test(s)){let named=agents.find(a=>s.includes(a.name));let n=named?{a:named,d:dist(named,player)}:nearestAgent();if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。');return}
- if(/去|走|前往|进入|到达/.test(s)){let target=/便利店|商店|超市/.test(s)?places.shop:/公园/.test(s)?places.park:/餐馆|餐厅/.test(s)?places.cafe:/家|住宅/.test(s)?places.homeA:/中心|广场/.test(s)?places.town:null;if(target){if(dist(player,target)<1){say('你已经在'+target.name+'附近。');return}let p=findPath(player.x,player.y,target.x,target.y);if(!p.length){say('没有找到通往'+target.name+'的可行路线。');return}player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始沿可通行路线前往'+target.name+'。行动正在执行，不代表已经到达。');return}}
+ if(/去|走|前往|进入|到达/.test(s)){let target=/便利店|商店|超市/.test(s)?places.shop:/公园/.test(s)?places.park:/餐馆|餐厅/.test(s)?places.cafe:/家|住宅/.test(s)?places.homeA:/中心|广场/.test(s)?places.town:null;if(target){if(dist(player,target)<1){say('你已经在'+target.name+'附近。');return}let p=findPath(player.x,player.y,target.x,target.y);if(!p.length){say('没有找到通往'+target.name+'的可行路线。');return}player.path=p;player.pathIndex=0;player.moveTarget=null;player.pose='standing';say('你开始沿可通行路线前往'+target.name+'。行动正在执行，不代表已经到达。');return}}
  if(/坐下|休息/.test(s)){player.path=[];say('你停下移动。当前版本已记录休息意图，但坐姿和休息恢复还没有完整实现。');return}
  if(/结束交谈|离开/.test(s)&&activeTalk){topicReply(agents.find(a=>a.id===activeTalk),'bye');return}
  say('我理解你想要：“'+raw+'”。目前可以处理移动、地点、时间查询、观察和基础交谈；这个动作尚无对应规则，世界没有假装它已经成功。')}
@@ -303,9 +303,14 @@ function draw(){
   ctx.save();const moving=!!(a.path&&a.pathIndex<a.path.length);const phase=worldSeconds*9+(isPlayer?0:a.id*.9);const bob=moving?Math.abs(Math.sin(phase))*1.7:Math.sin(phase*.55)*.55;ctx.translate(x,y+bob);
   ctx.fillStyle='#17251e55';ctx.beginPath();ctx.ellipse(0,8,9,4,0,0,Math.PI*2);ctx.fill();
   // legs
-  round(-5,1+(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');round(1,1-(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');
-  // torso and arms
-  round(-7,-8,14,13,5,shirt,'#263b3b');round(-10,-6,4,10,2,shirt);round(6,-6,4,10,2,shirt);
+  if(isPlayer&&a.pose==='sitting'){
+   // Seated posture: bent legs and a slightly forward torso.
+   round(-7,4,9,5,2,'#38414a');round(1,4,9,5,2,'#38414a');
+   round(-7,-8,14,13,5,shirt,'#263b3b');round(-10,-5,4,8,2,shirt);round(6,-5,4,8,2,shirt);
+  }else{
+   round(-5,1+(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');round(1,1-(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');
+   round(-7,-8,14,13,5,shirt,'#263b3b');round(-10,-6,4,10,2,shirt);round(6,-6,4,10,2,shirt);
+  }
   // neck and head
   round(-3,-12,6,5,2,'#d5a27e');
   ctx.fillStyle='#e7b994';ctx.beginPath();ctx.arc(0,-16,6,0,Math.PI*2);ctx.fill();
@@ -349,14 +354,14 @@ function draw(){
  }
 
 }
-function save(){try{localStorage.setItem('rk_smalltown_v03',JSON.stringify({minutes,day,player:{x:player.x,y:player.y,cash:player.cash,hunger:player.hunger,energy:player.energy,inventory:player.inventory},lifeTasks,agents:agents.map(a=>({...a,path:[],conversation:null})),events:events.slice(0,30)}))}catch(e){}}
+function save(){try{localStorage.setItem('rk_smalltown_v03',JSON.stringify({minutes,day,player:{x:player.x,y:player.y,pose:player.pose,cash:player.cash,hunger:player.hunger,energy:player.energy,inventory:player.inventory},lifeTasks,agents:agents.map(a=>({...a,path:[],conversation:null})),events:events.slice(0,30)}))}catch(e){}}
 function interact(){let a=agents.find(x=>x.id===selected),n=nearestAgent();if(a&&dist(a,player)<8)beginTalk(a);else if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。你可以先选择名单中的居民，再点击“走近并交谈”。')}
 $('send').onclick=()=>{let el=$('command');execute(el.value);el.value=''};$('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});$('interact').onclick=interact;$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'暂停世界':'继续世界';render()};
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{let a=agents.find(x=>x.id===activeTalk);if(a)topicReply(a,b.dataset.topic)});
-document.querySelectorAll('[data-dir]').forEach(b=>{let v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.dir],timer=null;const start=e=>{e.preventDefault();player.path=[];player.moveTarget=null;const step=()=>{let nx=player.x+v[0]*.23,ny=player.y+v[1]*.23;if(walkable(nx,player.y))player.x=nx;if(walkable(player.x,ny))player.y=ny};step();timer=setInterval(step,120)},stop=()=>{clearInterval(timer);timer=null};b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop))});
+document.querySelectorAll('[data-dir]').forEach(b=>{let v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.dir],timer=null;const start=e=>{e.preventDefault();player.path=[];player.moveTarget=null;player.pose='standing';const step=()=>{let nx=player.x+v[0]*.23,ny=player.y+v[1]*.23;if(walkable(nx,player.y))player.x=nx;if(walkable(player.x,ny))player.y=ny};step();timer=setInterval(step,120)},stop=()=>{clearInterval(timer);timer=null};b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop))});
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
-window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;let v={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(v){e.preventDefault();player.path=[];player.x=clamp(player.x+v[0]*.22,.5,W-.5);player.y=clamp(player.y+v[1]*.22,.5,H-.5);if(!walkable(player.x,player.y)){player.x-=v[0]*.22;player.y-=v[1]*.22}}if(e.key===' '){e.preventDefault();interact()}});
-canvas.addEventListener('click',e=>{if(storeOpen)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.15){selected=a.a.id;renderDetail();renderList();if(dist(player,a.a)>2.4){let p=findPath(player.x,player.y,a.a.x,a.a.y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=a.a.id;say('你朝'+a.a.name+'走去。抵达后可以交谈。')}}}else if(walkable(x,y)){let p=findPath(player.x,player.y,x,y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始向指定位置移动。')}else say('那里目前没有可通行的路线。')}});
+window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;let v={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(v){e.preventDefault();player.path=[];player.pose='standing';player.x=clamp(player.x+v[0]*.22,.5,W-.5);player.y=clamp(player.y+v[1]*.22,.5,H-.5);if(!walkable(player.x,player.y)){player.x-=v[0]*.22;player.y-=v[1]*.22}}if(e.key===' '){e.preventDefault();interact()}});
+canvas.addEventListener('click',e=>{if(storeOpen)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.15){selected=a.a.id;renderDetail();renderList();if(dist(player,a.a)>2.4){let p=findPath(player.x,player.y,a.a.x,a.a.y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=a.a.id;player.pose='standing';say('你朝'+a.a.name+'走去。抵达后可以交谈。')}}}else if(walkable(x,y)){let p=findPath(player.x,player.y,x,y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=null;player.pose='standing';say('你开始向指定位置移动。')}else say('那里目前没有可通行的路线。')}});
 
 function advanceWorldMinutes(amount){
  for(let i=0;i<amount;i++){
@@ -378,7 +383,7 @@ function updateLifeUI(){
  $('hungerBar').style.width=clamp(player.hunger,0,100)+'%';
  $('energyBar').style.width=clamp(player.energy,0,100)+'%';
  $('playerMood').textContent=playerMood();
- $('inventory').textContent='背包：'+inventoryLabel();
+ $('inventory').textContent='背包：'+inventoryLabel();$('poseStatus').textContent='当前姿势：'+(player.pose==='sitting'?'坐在公园长椅上':'站立');$('standUp').hidden=player.pose!=='sitting';
  $('storeWallet').textContent='现金：$'+Math.floor(player.cash);
  const tasks=[['bought','购买一份食物'],['ate','吃掉一份食物'],['talked','和一位居民交谈'],['park','去公园走走']];
  $('dailyTasks').innerHTML=tasks.map(([k,label])=>'<div class="taskline '+(lifeTasks[k]?'done':'')+'">'+(lifeTasks[k]?'✓':'○')+' '+label+'</div>').join('');
@@ -397,7 +402,7 @@ function goToPlace(place,arrival){
  if(nearPlace(place,1.15)){arrival();return}
  const p=findPath(player.x,player.y,place.x,place.y);
  if(!p.length){say('当前没有可通行路线。');return}
- player.path=p;player.pathIndex=0;player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':arrival===openHome?'rk:home':'rk:rest';
+ player.path=p;player.pathIndex=0;player.pose='standing';player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':arrival===openHome?'rk:home':arrival===sitAtBench?'rk:sit':'rk:rest';
  say('你开始前往'+place.name+'。抵达前不会提前触发目的地互动。');
 }
 
@@ -448,11 +453,17 @@ function drinkCoffee(){
  say('你喝完一杯热咖啡，精力恢复 24，饥饿略微增加。');log('玩家喝了一杯热咖啡。');updateLifeUI();save();
 }
 function markParkVisit(){completeLifeTask('park');say('你来到公园。树荫下有长椅，几位居民偶尔会从这里经过。');log('玩家到达公园。');updateLifeUI()}
+function sitAtBench(quiet=false){
+ if(!nearPlace(places.park,3)){goToPlace(places.park,sitAtBench);return}
+ player.path=[];player.pathIndex=0;player.moveTarget=null;player.x=14.5;player.y=9.9;player.pose='sitting';
+ if(!quiet)say('你在公园长椅上坐下了。');updateLifeUI();save();
+}
+function standUp(){if(player.pose!=='sitting'){say('你现在已经站着。');return}player.pose='standing';say('你从公园长椅上站了起来。');updateLifeUI();save()}
 function restAtPark(){
  if(!nearPlace(places.park,3)){goToPlace(places.park,restAtPark);return}
- completeLifeTask('park');
+ completeLifeTask('park');sitAtBench(true);
  advanceWorldMinutes(18);player.energy=clamp(player.energy+22,0,100);
- say('你在公园长椅上坐了一会儿。精力恢复 22，时间推进 18 分钟。');log('玩家在公园休息了 18 分钟。');updateLifeUI();save();
+ say('你坐在公园长椅上休息了 18 分钟。精力恢复 22。');log('玩家在公园长椅休息了 18 分钟。');updateLifeUI();save();
 }
 function drawHomeInterior(){
  const c=$('homeInterior');if(!c)return;const x=c.getContext('2d');
@@ -497,12 +508,14 @@ function handleLifeCommand(s){
  if(/喝咖啡|来杯咖啡/.test(s)){drinkCoffee();return true}
  if(/去便利店|去商店|去超市|进入便利店/.test(s)){openStore();return true}
  if(/去公园|到公园/.test(s)){goToPlace(places.park,markParkVisit);return true}
- if(/公园休息|长椅|坐在公园/.test(s)){restAtPark();return true}
+ if(/公园休息|休息一会儿/.test(s)){restAtPark();return true}
+ if(/坐下|坐在长椅|坐在公园/.test(s)){sitAtBench();return true}
+ if(/站起来|起身|离开长椅/.test(s)){standUp();return true}
  if(/回家睡|睡觉|睡一觉/.test(s)){sleepAtHome();return true}
  return false;
 }
 $('goStore').onclick=openStore;$('goPark').onclick=()=>goToPlace(places.park,markParkVisit);
-$('restPark').onclick=restAtPark;$('sleepHome').onclick=sleepAtHome;$('closeHome').onclick=closeHome;$('sleepInBed').onclick=sleepInBed;
+$('restPark').onclick=restAtPark;$('standUp').onclick=standUp;$('sleepHome').onclick=sleepAtHome;$('closeHome').onclick=closeHome;$('sleepInBed').onclick=sleepInBed;
 $('eatFood').onclick=()=>eatItem(player.inventory.sandwich?'sandwich':'water');
 $('drinkCoffee').onclick=drinkCoffee;$('closeStore').onclick=closeStore;
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
@@ -524,7 +537,7 @@ function frame(now){
        moveAlong(player,step,2.15);
        if(player.pathIndex>=player.path.length){
          const target=player.moveTarget;player.moveTarget=null;
-         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else if(target==='rk:home')openHome();else say('你已经到达目的地附近。')}
+         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else if(target==='rk:home')openHome();else if(target==='rk:sit')sitAtBench();else say('你已经到达目的地附近。')}
          else say('你已到达目的地附近。');
        }
      }

@@ -69,6 +69,7 @@ try {
   await page.reload();
   assert.equal(await page.locator("#wallet").textContent(), "$29", "saved cash should load after reload");
   assert.equal(await page.locator("#playerHunger").textContent(), "0", "saved needs should load after reload");
+  assert.match(await page.locator("#npcDetail").textContent(), /Ethan（熟悉）/, "resident social ties should persist after reload");
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
     state.player.x = 11.5; state.player.y = 9.8; state.player.energy = 60;
@@ -88,9 +89,36 @@ try {
   assert.ok(sleptMinutes >= 420 && sleptMinutes < 425, `sleep should advance at least seven hours without a large time jump (got ${sleptMinutes})`);
   assert.equal(afterSleep.player.energy, 100, "sleep should restore player energy");
   await page.locator("#closeHome").click();
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
+    state.player.x = 11.5; state.player.y = 9.8; state.player.energy = 50; state.player.pose = "standing";
+    localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator("#command").fill("坐下");
+  await page.locator("#send").click();
+  await page.waitForFunction(() => document.querySelector("#poseStatus").textContent.includes("坐在公园长椅上"), null, { timeout: 12000 });
+  assert.equal(await page.locator("#standUp").isVisible(), true, "sitting should reveal the stand-up control");
+  await page.locator("#standUp").click();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "stand-up should restore the standing posture");
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
+    state.player.x = 14.5; state.player.y = 9.5; state.player.energy = 50; state.player.pose = "standing";
+    localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator("#restPark").click();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：坐在公园长椅上", "park rest should use the seated posture");
+  const rested = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
+  assert.ok(rested.energy > 70, "resting on the bench should restore energy");
+  await page.reload();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：坐在公园长椅上", "seated posture should persist after reload");
+  assert.equal(await page.locator("#standUp").isVisible(), true, "stand-up control should be restored after reload");
+  await page.locator("#standUp").click();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "player should be able to stand after resting");
   assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
   console.log("Playable Alpha browser smoke test: PASSED");
-  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, save persistence, tap navigation, home entry, and sleep time advancement.");
+  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, save persistence, tap navigation, home entry, sleep time advancement, bench sitting, and standing.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
