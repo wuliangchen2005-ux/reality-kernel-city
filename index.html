@@ -35,7 +35,7 @@ const CENTER=[41.5868,-93.6250],TZ="America/Chicago",MINUTE=60000;
 const map=L.map("map").setView(CENTER,15);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
 const roadLayer=L.layerGroup().addTo(map),poiLayer=L.layerGroup().addTo(map),agentLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map);
-let graph=new Map(),roadCount=0,agents=[],pois=[],events=[],timer=null,selected=null,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),networkReady=false;
+let graph=new Map(),roadCount=0,agents=[],pois=[],households=[],events=[],timer=null,selected=null,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),networkReady=false;
 const fmt=(opts)=>new Intl.DateTimeFormat("en-US",{timeZone:TZ,...opts});
 const localParts=()=>{const p=fmt({year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(worldEpoch));const o={};p.forEach(x=>o[x.type]=x.value);return o};
 const localMinute=()=>{const p=localParts();return Number(p.hour)*60+Number(p.minute)};
@@ -87,16 +87,32 @@ function chooseNode(exclude,component,origin,minDistance=0,maxDistance=Infinity)
 function chooseWorkNode(home,role){const component=componentByNode.get(home),base=nodeById.get(home),kinds=role==="Student"?["school"]:["work","shop","food","civic"];const candidates=pois.filter(p=>kinds.includes(p.kind)&&componentByNode.get(p.node)===component&&distance(base,nodeById.get(p.node))>=250&&distance(base,nodeById.get(p.node))<=2200);if(!candidates.length)return null;return candidates[Math.floor(rnd()*candidates.length)].node}
 function createAgents(){
  makeNodeIndex(window.__roadResponse);buildComponents();if(!nodeById.size){status("道路节点索引为空，无法创建 NPC。","bad");return}
- const residential=pois.filter(p=>p.kind==="home").map(p=>p.node);for(let i=residential.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[residential[i],residential[j]]=[residential[j],residential[i]]}agents=first.map((name,i)=>{const role=jobs[i%jobs.length],home=residential.length?residential[i%residential.length]:chooseNode(),work=chooseWorkNode(home,role)||chooseNode(home,componentByNode.get(home),home,300,1800)||chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
-  return{id:"NPC-"+String(i+1).padStart(3,"0"),name,role,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}})
+ const sizes=[3,2,4,2,3,2,3,2,3,2,3,3],residential=[...new Set(pois.filter(p=>p.kind==="home").map(p=>p.node))];
+ for(let i=residential.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[residential[i],residential[j]]=[residential[j],residential[i]]}
+ const homeNodes=residential.slice(0,sizes.length),used=new Set(homeNodes);
+ while(homeNodes.length<sizes.length){const options=[...nodeById.keys()].filter(id=>!used.has(id));if(!options.length)break;const id=options[Math.floor(rnd()*options.length)];homeNodes.push(id);used.add(id)}
+ households=[];let cursor=0;
+ sizes.forEach((size,index)=>{const home=homeNodes[index]||chooseNode();const members=first.slice(cursor,cursor+size).map((_,j)=>"NPC-"+String(cursor+j+1).padStart(3,"0"));households.push({id:"HH-"+String(index+1).padStart(2,"0"),home,members,createdAt:worldEpoch,sharedFunds:300+Math.floor(rnd()*1700)});cursor+=size});
+ const householdFor=new Map();households.forEach(h=>h.members.forEach((id,index)=>householdFor.set(id,{household:h,index})));
+ agents=first.map((name,i)=>{
+  const id="NPC-"+String(i+1).padStart(3,"0"),role=jobs[i%jobs.length],family=householdFor.get(id),household=family.household,home=household.home,work=chooseWorkNode(home,role)||chooseNode(home,componentByNode.get(home),home,300,1800)||chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
+  const age=role==="Retired"?67+Math.floor(rnd()*13):role==="Student"?18+Math.floor(rnd()*7):24+Math.floor(rnd()*35);
+  const familyRole=family.index===0?"Householder":family.index===1?"Partner":family.index===2?"Child / relative":"Household member";
+  return{id,name,role,age,familyRole,householdId:household.id,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),traits:{sociability:.2+rnd()*.8,orderliness:.2+rnd()*.8},needs:{hunger:20+rnd()*35,energy:15+rnd()*35,social:25+rnd()*45,hygiene:15+rnd()*35},money:35+Math.floor(rnd()*260),relationships:{},socialCooldowns:{},lastSocialAt:0,lastMealAt:0,marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}
+ });
+ households.forEach(h=>{const members=h.members.map(id=>agents.find(a=>a.id===id)).filter(Boolean);members.forEach(a=>members.forEach(b=>{if(a!==b)a.relationships[b.id]=48}))});
  agents.forEach(a=>{const p=nodeById.get(a.home);a.marker=L.circleMarker([p.lat,p.lon],{radius:6,color:a.color,fillColor:a.color,fillOpacity:.95,weight:1}).addTo(agentLayer);a.marker.on("click",()=>{selected=a;renderDetails()})});
- document.getElementById("population").textContent=agents.length;document.getElementById("count").textContent=agents.length+" agents";log(agents.length+" independent agents initialized");
+ document.getElementById("population").textContent=agents.length;document.getElementById("count").textContent=agents.length+" agents · "+households.length+" households";log(agents.length+" agents initialized in "+households.length+" households");
 }
 function buildPOIs(raw){const seen=new Set();raw.elements.forEach(e=>{if(!e.tags)return;const t=e.tags;let kind=null,label=null;if(t.building&&["residential","apartments","house","detached","semidetached_house","terrace","dormitory"].includes(t.building)){kind="home";label=t.name||"Residential building"}else if(t.leisure&&["park","garden","playground"].includes(t.leisure)){kind="park";label=t.name||({park:"Public park",garden:"Garden",playground:"Playground"}[t.leisure])}else if(t.shop){kind="shop";label=t.name||"Local shop"}else if(t.amenity&&["cafe","restaurant","fast_food"].includes(t.amenity)){kind="food";label=t.name||({cafe:"Cafe",restaurant:"Restaurant",fast_food:"Food shop"}[t.amenity])}else if(t.amenity==="school"||t.amenity==="university"){kind="school";label=t.name||t.amenity}else if(t.office||["commercial","industrial","retail","office"].includes(t.building)||t.amenity&&["hospital","clinic","doctors","bank","post_office"].includes(t.amenity)){kind="work";label=t.name||t.office||t.building||t.amenity}else if(t.amenity&&["library","community_centre"].includes(t.amenity)){kind="civic";label=t.name||t.amenity.replaceAll("_"," ")}if(!kind)return;const lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(!Number.isFinite(lat)||!Number.isFinite(lon))return;const key=e.type+":"+e.id;if(seen.has(key))return;seen.add(key);const node=nearestNode(lat,lon);if(!node)return;const p=nodeById.get(node);if(distance({lat,lon},p)>140)return;pois.push({id:key,kind,label,lat,lon,node,name:t.name||label});L.circleMarker([lat,lon],{radius:4,color:kind==="park"?"#86efac":kind==="shop"?"#fbbf24":kind==="food"?"#fb923c":"#93c5fd",weight:1,fillOpacity:.75}).bindTooltip(label).addTo(poiLayer)});}
 function randomDestination(a,kind){const component=componentByNode.get(a.home),base=nodeById.get(a.home),wanted=kind==="park"?["park"]:kind==="shop"?["shop","food"]:["food","shop","civic"];const candidates=pois.filter(p=>wanted.includes(p.kind)&&componentByNode.get(p.node)===component&&distance(base,nodeById.get(p.node))>=100&&distance(base,nodeById.get(p.node))<=1800);if(candidates.length){let best=null,score=Infinity;for(const p of candidates){const d=distance(base,nodeById.get(p.node)),target=kind==="park"?750:kind==="shop"?550:650,s=Math.abs(d-target)+rnd()*180;if(s<score){score=s;best=p}}return best.node}const ids=[...nodeById.keys()].filter(id=>componentByNode.get(id)===component);return ids[Math.floor(rnd()*ids.length)]||a.home}
 function cachedDestination(a,key,kind){if(!a.destCache)a.destCache={};if(!a.destCache[key])a.destCache[key]=randomDestination(a,kind);return a.destCache[key]}
 function planFor(a,m){
  const t=(m+a.offset+1440)%1440;
+ if(a.activity==="Getting food"&&a.needs.hunger>35)return["Getting food","Food venue",cachedDestination(a,"urgent-food","food")];
+ if(a.needs.hunger>88&&t>390&&t<1300){const food=cachedDestination(a,"urgent-food","food");if(food)return["Getting food","Food venue",food]}
+ if(a.needs.energy>94&&t>600&&t<1320)return["Resting","Home",a.home];
+ if(a.needs.social>92&&t>600&&t<1260&&a.traits.sociability>.58)return["Seeking company","Social place",cachedDestination(a,"social-place",a.leisure>.55?"park":"shop")];
  if(t<365)return["Sleeping","Home",a.home];
  if(a.role==="Retired"){
   if(t<520)return["Breakfast / morning routine","Home",a.home];
@@ -132,10 +148,34 @@ function move(a){
  }
  if(a.pathIndex>=a.path.length-1){a.moving=false;a.lat=nodeById.get(a.dest).lat;a.lon=nodeById.get(a.dest).lon;log(a.name+" arrived at "+a.destLabel)}
 }
-function tick(){worldEpoch+=MINUTE;const m=localMinute();agents.forEach(a=>{const p=planFor(a,m);setPlan(a,p);move(a);a.marker.setLatLng([a.lat,a.lon])});render()}
+function updateNeeds(a,m){
+ const asleep=m<365||a.activity==="Sleeping"||a.activity==="Resting",atHome=!a.moving&&a.dest===a.home;
+ a.needs.hunger=Math.min(100,a.needs.hunger+.055);
+ a.needs.energy=Math.max(0,Math.min(100,a.needs.energy+(asleep?-.18:.065)));
+ a.needs.social=Math.min(100,a.needs.social+.022);
+ a.needs.hygiene=Math.min(100,a.needs.hygiene+.018);
+ if(!a.moving&&a.dest!==a.home&&(a.activity.includes("Lunch")||a.activity==="Getting food")&&a.needs.hunger>5){a.needs.hunger=Math.max(5,a.needs.hunger-1.15);a.lastMealAt=worldEpoch;a.money=Math.max(0,a.money-.025)}
+ if(atHome&&a.needs.hygiene>75&&a.activity!=="Sleeping")a.needs.hygiene=Math.max(20,a.needs.hygiene-.18);
+}
+function processSocialInteractions(){
+ let conversations=0;
+ for(let i=0;i<agents.length&&conversations<3;i++)for(let j=i+1;j<agents.length&&conversations<3;j++){
+  const a=agents[i],b=agents[j];if(a.moving||b.moving)continue;
+  if(distance({lat:a.lat,lon:a.lon},{lat:b.lat,lon:b.lon})>14)continue;
+  if(a.needs.social<48&&b.needs.social<48)continue;
+  if(worldEpoch-(a.socialCooldowns[b.id]||0)<45*MINUTE)continue;
+  if(worldEpoch-a.lastSocialAt<12*MINUTE||worldEpoch-b.lastSocialAt<12*MINUTE)continue;
+  if(rnd()>.25+(a.traits.sociability+b.traits.sociability)*.2)continue;
+  a.socialCooldowns[b.id]=worldEpoch;b.socialCooldowns[a.id]=worldEpoch;a.lastSocialAt=b.lastSocialAt=worldEpoch;
+  a.needs.social=Math.max(5,a.needs.social-22);b.needs.social=Math.max(5,b.needs.social-22);
+  a.relationships[b.id]=Math.min(100,(a.relationships[b.id]||0)+1.5);b.relationships[a.id]=Math.min(100,(b.relationships[a.id]||0)+1.5);
+  log(a.name+" talked with "+b.name+(a.householdId===b.householdId?" at home":" in the neighborhood"));conversations++;
+ }
+}
+function tick(){worldEpoch+=MINUTE;const m=localMinute();agents.forEach(a=>{const p=planFor(a,m);setPlan(a,p);move(a);updateNeeds(a,m);a.marker.setLatLng([a.lat,a.lon])});processSocialInteractions();render()}
 function render(){document.getElementById("clock").textContent=clockText();document.getElementById("moving").textContent=agents.filter(a=>a.moving).length;document.getElementById("npcList").innerHTML=agents.map(a=>'<div class="npc" data-id="'+a.id+'"><b>'+a.id+'</b> · '+esc(a.name)+'<small>'+esc(a.role)+' · '+esc(a.activity)+(a.moving?" · walking":"")+'</small></div>').join("");document.querySelectorAll(".npc").forEach(el=>el.addEventListener("click",()=>{selected=agents.find(a=>a.id===el.dataset.id);if(selected){map.panTo([selected.lat,selected.lon]);drawSelectedRoute();renderDetails()}}));if(selected)renderDetails()}
 function drawSelectedRoute(){routeLayer.clearLayers();if(!selected||!selected.path)return;const pts=selected.path.map(id=>nodeById.get(id)).filter(Boolean).map(p=>[p.lat,p.lon]);if(pts.length>1)L.polyline(pts,{color:"#38bdf8",weight:4,opacity:.9,dashArray:"7 5"}).addTo(routeLayer)}
-function renderDetails(){if(!selected)return;const a=selected;document.getElementById("details").innerHTML="<b>"+esc(a.id)+" · "+esc(a.name)+"</b><br>Occupation: "+esc(a.role)+"<br>Activity: "+esc(a.activity)+"<br>Destination: "+esc(a.destLabel)+"<br>Movement: "+(a.moving?"Walking along road":"Stationary")+"<br>Route nodes remaining: "+Math.max(0,a.path.length-1-a.pathIndex)+"<br>Walking speed: "+a.speed.toFixed(0)+" m/min<br>Home node: "+a.home+"<br>Destination node: "+a.dest+"<br>Position: "+a.lat.toFixed(5)+", "+a.lon.toFixed(5)+(a.blocked?'<br><span class="bad">Route blocked — no off-road movement</span>':"")}
+function renderDetails(){if(!selected)return;const a=selected;document.getElementById("details").innerHTML="<b>"+esc(a.id)+" · "+esc(a.name)+"</b><br>Age: "+a.age+"<br>Occupation: "+esc(a.role)+"<br>Household: "+esc(a.householdId)+" · "+esc(a.familyRole)+"<br>Needs — Hunger: "+a.needs.hunger.toFixed(0)+" / Energy: "+a.needs.energy.toFixed(0)+" / Social: "+a.needs.social.toFixed(0)+" / Hygiene: "+a.needs.hygiene.toFixed(0)+"<br>Money: $"+a.money.toFixed(2)+"<br>Activity: "+esc(a.activity)+"<br>Destination: "+esc(a.destLabel)+"<br>Movement: "+(a.moving?"Walking along road":"Stationary")+"<br>Route nodes remaining: "+Math.max(0,a.path.length-1-a.pathIndex)+"<br>Walking speed: "+a.speed.toFixed(0)+" m/min<br>Home node: "+a.home+"<br>Destination node: "+a.dest+"<br>Position: "+a.lat.toFixed(5)+", "+a.lon.toFixed(5)+(a.blocked?'<br><span class="bad">Route blocked — no off-road movement</span>':"")}
 function stop(){if(timer){clearInterval(timer);timer=null}document.getElementById("start").textContent="开始运行"}
 function start(){if(!networkReady||timer)return;timer=setInterval(tick,1000);document.getElementById("start").textContent="运行中";status("Simulation running · 1 real second = 1 simulated minute","good")}
 document.getElementById("start").onclick=start;
