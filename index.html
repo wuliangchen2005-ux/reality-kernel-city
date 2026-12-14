@@ -101,14 +101,14 @@ function planFor(a,m){
   if(t<520)return["Breakfast / morning routine","Home",a.home];
   if(t<710)return["Walking / errands","Neighborhood",cachedDestination(a,"retired-walk","park")];
   if(t<850)return["Lunch","Local stop",cachedDestination(a,"retired-lunch","shop")];
-  if(t<1030)return["Personal time","Neighborhood",randomDestination(a,"park")];
+  if(t<1030)return["Personal time","Neighborhood",cachedDestination(a,"retired-afternoon","park")];
   if(t<1260)return["At home","Home",a.home];
   return["Preparing for sleep","Home",a.home]
  }
  const start=470+(a.offset%35),lunch=a.lunch,end=a.endWork;
  if(t<start)return["Morning routine","Home",a.home];
  if(t<lunch)return[a.role==="Student"?"Studying":"Working","Workplace",a.work];
- if(t<lunch+55)return["Lunch break","Local stop",randomDestination(a,"shop")];
+ if(t<lunch+55)return["Lunch break","Local stop",cachedDestination(a,"lunch-stop","shop")];
  if(t<end)return[a.role==="Student"?"Classes / study":"Working","Workplace",a.work];
  if(t<end+65)return["Commuting home","Home",a.home];
  if(t<1210&&a.leisure>.27)return["Leisure / social time","Neighborhood",cachedDestination(a,"evening-leisure",a.leisure>.65?"park":"shop")];
