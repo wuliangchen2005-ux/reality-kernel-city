@@ -29,6 +29,8 @@ try {
   });
   await page.goto("http://127.0.0.1:4173/game.html");
   assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
+  assert.equal(await page.locator("#population").textContent(), "12", "town should contain twelve autonomous residents");
+  for (const resident of ["Ava", "Ben", "Zoe", "Oliver"]) assert.ok((await page.locator("#npcList").textContent()).includes(resident), `${resident} should appear in the resident roster`);
   assert.equal(await page.locator("#game").isVisible(), true, "town canvas should render");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "mobile page should not overflow horizontally");
   await page.locator("#pause").click();
