@@ -33,6 +33,8 @@ const required = [
   "function processSocialInteractions()",
   "function saveWorld(silent=false)",
   "function restoreWorld()",
+  "window.addEventListener(\"pagehide\"",
+  "stop();saveWorld(true);status(\"Simulation paused",
   "worldEpoch-lastAutosave>=10*MINUTE",
   "households=[]",
   "needs:{hunger:",
