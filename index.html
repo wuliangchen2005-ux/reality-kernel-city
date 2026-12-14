@@ -58,7 +58,7 @@ async function loadRoads(){
  let ways=0;
  data.elements.filter(e=>e.type==="way"&&e.nodes&&e.tags).forEach(w=>{
   if(w.tags.foot==="no"||w.tags.foot==="private"||w.tags.access==="private"||w.tags.access==="no")return;
-  const hw=w.tags.highway;if((hw==="primary"||hw==="secondary")&&w.tags.foot!=="yes"&&w.tags.foot!=="designated"&&!w.tags.sidewalk)return;
+  const hw=w.tags.highway;if((hw==="primary"||hw==="secondary")&&w.tags.foot!=="yes"&&w.tags.foot!=="designated"&&(!w.tags.sidewalk||w.tags.sidewalk==="no"))return;
   const pts=w.nodes.map(id=>nodes.get(id)).filter(Boolean);if(pts.length<2)return;
   ways++;
   for(let i=1;i<pts.length;i++)addEdge(pts[i-1],pts[i]);
