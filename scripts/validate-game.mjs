@@ -29,7 +29,7 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*0\.7/i, "Expected current prototype marker build 0.7 was not found.");
+requireMatch(/build\s*0\.8/i, "Expected current prototype marker build 0.7 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
@@ -48,6 +48,10 @@ requireMatch(/function sleepInBed\(\)/, "Explicit sleep interaction is missing."
 requireMatch(/advanceWorldMinutes\(420\)/, "Seven-hour sleep must advance the world simulation.");
 requireMatch(/arrival===openHome\?\x27rk:home\x27/, "Home arrival must route into the home interior.");
 requireMatch(/target===\x27rk:home\x27\)openHome\(\)/, "Home arrival callback is missing.");
+requireMatch(/socialLinks:\{\}/, "Persistent resident-to-resident relationship state is missing.");
+requireMatch(/function rememberSocialEncounter\(a,b,place\)/, "Autonomous social memory updates are missing.");
+requireMatch(/function socialLinksLabel\(a\)/, "Resident relationship display is missing.");
+requireMatch(/if\(a.id===12\)/, "Expanded resident schedule coverage is missing.");
 requireMatch(/function handleLifeCommand/, "Life-action command handling is missing.");
 requireMatch(/function buyItem/, "Purchasing logic is missing.");
 requireMatch(/function eatItem/, "Food-use logic is missing.");

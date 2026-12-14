@@ -5,9 +5,9 @@
 
 .life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden],.home-sheet[hidden]{display:none}.home-sheet{position:fixed;z-index:21;inset:0;background:#071018e8;display:grid;place-items:center;padding:18px}.home-card{width:min(440px,100%);background:#202d32;border:1px solid #65766c;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.home-card canvas{width:100%;height:auto;border-radius:9px;border:1px solid #66796b;margin:12px 0;background:#b6a58b}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
 </style></head><body>
-<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.7</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.7</span></header>
+<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.8</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.8</span></header>
 <main><section>
-<div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">8</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
+<div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">12</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
 <div class="scene"><canvas id="game" width="768" height="544" aria-label="Small Town illustrated living world"></canvas></div>
 <div class="panel"><div class="controls"><div><div class="dpad"><button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button><span class="tag hint">移动</span></div></div><div style="flex:1"><div class="actions"><button id="interact">互动 / 交谈</button><button class="secondary" id="pause">暂停世界</button></div><div class="muted" style="margin-top:7px">也可以使用键盘方向键或 WASD（电脑）。点击地图上的居民可查看其状态。</div></div></div></div>
 <div class="panel"><b>自由文字指令</b><div class="muted" style="margin:4px 0 8px">直接告诉角色你想做什么。系统会尝试理解行动，不保证行动必然成功。</div><div class="inputrow"><input id="command" placeholder="例如：我走进便利店 / 和附近的人聊聊天"><button id="send">执行</button></div><div id="response" class="notice" style="margin-top:8px">你站在镇中心附近。居民正在按各自的日程生活。</div><div id="chatbox" class="chatbox" hidden><div><strong id="chatTitle">交谈</strong><span class="muted" id="chatStatus"></span></div><div id="chatLines"></div><div class="topicrow"><button data-topic="weather">聊聊天气</button><button data-topic="town">聊聊小镇</button><button data-topic="work">聊聊工作</button><button data-topic="family">聊聊家人</button><button data-topic="hobby">聊聊兴趣</button><button data-topic="food">聊聊吃的</button><button data-topic="bye">结束交谈</button></div></div></div>
@@ -58,9 +58,13 @@ const defs=[
 ['Grace','护士','homeB','town',12.5,9.1,'轮班护士，白天可能休息或去公园。','医院、睡眠、天气','昨晚值班，今天想慢一点。'],
 ['Lucas','建筑工人','homeA','town',9.3,8.3,'工作日白天在镇上施工区域工作。','工作、房屋、运动','最近镇上有几处房屋在维修。'],
 ['Helen','自由职业者','homeA','park',15.2,10.1,'工作时间灵活，常带着笔记本去公园。','写作、网络、小镇','我喜欢在安静的地方工作。'],
-['Jack','出租车司机','homeB','town',10.3,9.2,'白天和傍晚接单，间歇在镇中心等候。','道路、乘客、交通','今天路上的车流还算正常。']
+['Jack','出租车司机','homeB','town',10.3,9.2,'白天和傍晚接单，间歇在镇中心等候。','道路、乘客、交通','今天路上的车流还算正常。'],
+ ['Ava','小学教师','homeA','town',11.2,9.2,'工作日早上到学校，下午备课或去公园散步。','学生、阅读、社区','今天班上的孩子们很有精神。'],
+ ['Ben','配送司机','homeB','town',13.4,8.6,'上午和下午在镇上配送，傍晚整理车辆。','道路、送货、车辆','今天有几件包裹需要准时送到。'],
+ ['Zoe','咖啡师','homeC','cafe',8.8,9.1,'清晨到餐馆街工作，午后有时去公园休息。','咖啡、音乐、顾客','早上第一杯咖啡总是最香的。'],
+ ['Oliver','维修工','homeB','town',16.3,9.4,'白天处理镇上的维修工作，偶尔在公园歇脚。','工具、房屋、邻居','最近有几户人家需要修理门窗。']
 ];
-const defaults=defs.map((d,i)=>({id:i+1,name:d[0],role:d[1],home:d[2],work:d[3],x:d[4],y:d[5],routine:d[6],topics:d[7],fact:d[8],speed:[.48,.58,.38,.52,.62,.55,.42,.72][i],hunger:rand(12,38),energy:rand(62,96),social:rand(28,66),mood:'平静',goal:null,path:[],pathIndex:0,goalName:'',memory:[],relation:0,conversation:null,lastSocial:-99,workShift:rand(0,35),personality:['健谈','谨慎','温和','忙碌','友善','务实','安静','外向'][i],homeHours:[22,22,21,23,20,22,22,1][i]}));
+const defaults=defs.map((d,i)=>({id:i+1,name:d[0],role:d[1],home:d[2],work:d[3],x:d[4],y:d[5],routine:d[6],topics:d[7],fact:d[8],speed:([.48,.58,.38,.52,.62,.55,.42,.72][i]||.5),hunger:rand(12,38),energy:rand(62,96),social:rand(28,66),mood:'平静',goal:null,path:[],pathIndex:0,goalName:'',memory:[],relation:0,socialLinks:{},conversation:null,lastSocial:-99,workShift:rand(0,35),personality:(['健谈','谨慎','温和','忙碌','友善','务实','安静','外向','热心','务实','开朗','沉稳'][i]||'温和'),homeHours:([22,22,21,23,20,22,22,1,22,22,21,22][i]??22)}));
 let minutes=7*60+43,day=1,running=true,selected=3,events=[],activeTalk=null,player={x:11.5,y:9.8,dir:'down',path:[],pathIndex:0,moveTarget:null,cash:35,hunger:28,energy:85,inventory:{sandwich:0,coffee:0,water:0}},last=performance.now(),acc=0,worldSeconds=0;
 let lifeTasks={bought:false,ate:false,talked:false,park:false,rewarded:false};
 function load(){try{let s=JSON.parse(localStorage.getItem('rk_smalltown_v03')||localStorage.getItem('rk_smalltown_v02'));if(!s)return;minutes=s.minutes??minutes;day=s.day??1;if(s.lifeTasks)lifeTasks={...lifeTasks,...s.lifeTasks};player={...player,...s.player,path:[],inventory:{sandwich:0,coffee:0,water:0,...(s.player?.inventory||{})}};agents.forEach(a=>{let saved=s.agents?.find(x=>x.id===a.id);if(saved)Object.assign(a,saved,{path:[],conversation:null})});events=s.events||[]}catch(e){}}
@@ -89,6 +93,10 @@ function schedule(a){
  if(a.id===6)return h>=7&&h<17?places.town:places.homeA;
  if(a.id===7)return h>=9&&h<13?places.park:h>=14&&h<18?places.cafe:places.homeA;
  if(a.id===8)return h>=8&&h<21?places.town:places.homeB;
+  if(a.id===9)return !weekend&&h>=7&&h<15?places.town:h>=15&&h<18?places.park:places.homeA;
+  if(a.id===10)return h>=8&&h<17?places.town:h>=17&&h<19?places.cafe:places.homeB;
+  if(a.id===11)return h>=6&&h<14?places.cafe:h>=14&&h<17?places.park:places.homeC;
+  if(a.id===12)return h>=8&&h<12?places.town:h>=13&&h<17?places.park:places.homeB;
  return places[a.home]
 }
 function refreshMood(a){
@@ -104,6 +112,8 @@ function refreshMood(a){
 }
 function chooseGoal(a){let h=Math.floor(minutes/60)%24;if(a.hunger>82)return places.cafe;if(a.energy<18)return places[a.home];if(a.social>83&&Math.random()<.55)return places.park;return schedule(a)}
 function nearbyTo(a,range=2.2){return agents.filter(b=>b.id!==a.id&&dist(a,b)<range)}
+function rememberSocialEncounter(a,b,place){a.socialLinks??={};a.socialLinks[b.id]=clamp((a.socialLinks[b.id]||0)+1,-10,20);a.memory.push({time:time(),text:'和'+b.name+'在'+place+'聊了几句'});a.memory=a.memory.slice(-12)}
+function socialLinksLabel(a){const links=Object.entries(a.socialLinks||{}).map(([id,score])=>({other:agents.find(x=>x.id===Number(id)),score})).filter(x=>x.other).sort((x,y)=>y.score-x.score).slice(0,3);return links.length?links.map(x=>x.other.name+'（'+(x.score>=3?'熟悉':x.score>0?'认识':'普通')+'）').join('、'):'暂无稳定熟人'}
 function updateAgent(a,simMinutes,realSeconds){
  // Needs advance in simulation minutes; locomotion advances in real seconds.
  a.hunger=clamp(a.hunger+simMinutes*.018,0,100);
@@ -131,9 +141,11 @@ function updateAgent(a,simMinutes,realSeconds){
  if(!a.conversation&&minutes-a.lastSocial>30&&a.social>68){
    const b=nearbyTo(a,1.05).find(x=>!x.conversation&&minutes-x.lastSocial>30);
    if(b&&Math.random()<simMinutes*.012){
-     a.conversation={with:b.id,started:minutes};b.conversation={with:a.id,started:minutes};
-     a.mood=b.mood='正在交谈';a.social=clamp(a.social-9,0,100);b.social=clamp(b.social-9,0,100);
-     a.lastSocial=b.lastSocial=minutes;log(a.name+'和'+b.name+'主动聊了几句。');
+     const place=a.goal===places.park||b.goal===places.park?'公园':a.goal===places.cafe||b.goal===places.cafe?'餐馆街':'街道上';
+     a.conversation={with:b.id,started:minutes,place};b.conversation={with:a.id,started:minutes,place};
+     a.mood=b.mood='正在交谈';a.social=clamp(a.social-12,0,100);b.social=clamp(b.social-12,0,100);
+     rememberSocialEncounter(a,b,place);rememberSocialEncounter(b,a,place);
+     a.lastSocial=b.lastSocial=minutes;log(a.name+'和'+b.name+'在'+place+'偶遇并聊了几句。');
    }
  }
  refreshMood(a);
@@ -221,7 +233,7 @@ function execute(raw){let s=raw.trim(),low=s.toLowerCase();if(!s)return;if(handl
  say('我理解你想要：“'+raw+'”。目前可以处理移动、地点、时间查询、观察和基础交谈；这个动作尚无对应规则，世界没有假装它已经成功。')}
 function renderEvents(){$('events').innerHTML=events.slice(0,14).map(e=>'<div class="event"><span class="muted">'+e.time+'</span> '+escapeHTML(e.msg)+'</div>').join('')}
 function renderList(){let near=agents.map(a=>({...a,d:dist(a,player)})).sort((a,b)=>a.d-b.d);$('nearby').textContent=near.filter(a=>a.d<5).length;$('npcList').innerHTML=near.map(a=>'<div class="npcrow '+(selected===a.id?'active':'')+'" data-id="'+a.id+'"><b>'+a.name+'</b> <span class="muted">'+a.role+'</span><small>'+a.mood+' · '+(a.goalName||'日常活动')+' · '+a.d.toFixed(1)+'格</small></div>').join('');document.querySelectorAll('.npcrow').forEach(el=>el.onclick=()=>{selected=+el.dataset.id;renderDetail();renderList()})}
-function renderDetail(){let a=agents.find(x=>x.id===selected);if(!a)return;$('npcDetail').innerHTML='<b>'+a.name+'</b> · '+a.role+'<br>性格倾向：'+a.personality+'<br>位置：'+a.x.toFixed(1)+', '+a.y.toFixed(1)+'<br>当前状态：'+a.mood+'<br>当前日程：'+(a.goalName||'安排中')+'<br>饥饿：'+Math.round(a.hunger)+' / 100<div class="bar"><i style="width:'+a.hunger+'%"></i></div>精力：'+Math.round(a.energy)+' / 100<div class="bar"><i style="width:'+a.energy+'%"></i></div>社交需求：'+Math.round(a.social)+' / 100<div class="bar"><i style="width:'+a.social+'%"></i></div>关系值：'+a.relation+'（'+(a.relation>=8?'熟悉':a.relation>=3?'认识':a.relation<=-3?'关系紧张':'刚认识')+'）<br>最近记忆：'+(a.memory.slice(-2).map(m=>escapeHTML(typeof m==='string'?m:m.time+' '+m.text)).join('；')||'暂无记录')+'<div style="margin-top:8px"><button id="detailTalk">走近并交谈</button></div>';$('detailTalk').onclick=()=>beginTalk(a)}
+function renderDetail(){let a=agents.find(x=>x.id===selected);if(!a)return;$('npcDetail').innerHTML='<b>'+a.name+'</b> · '+a.role+'<br>性格倾向：'+a.personality+'<br>位置：'+a.x.toFixed(1)+', '+a.y.toFixed(1)+'<br>当前状态：'+a.mood+'<br>当前日程：'+(a.goalName||'安排中')+'<br>饥饿：'+Math.round(a.hunger)+' / 100<div class="bar"><i style="width:'+a.hunger+'%"></i></div>精力：'+Math.round(a.energy)+' / 100<div class="bar"><i style="width:'+a.energy+'%"></i></div>社交需求：'+Math.round(a.social)+' / 100<div class="bar"><i style="width:'+a.social+'%"></i></div>关系值：'+a.relation+'（'+(a.relation>=8?'熟悉':a.relation>=3?'认识':a.relation<=-3?'关系紧张':'刚认识')+'）<br>熟人关系：'+socialLinksLabel(a)+'<br>最近记忆：'+(a.memory.slice(-2).map(m=>escapeHTML(typeof m==='string'?m:m.time+' '+m.text)).join('；')||'暂无记录')+'<div style="margin-top:8px"><button id="detailTalk">走近并交谈</button></div>';$('detailTalk').onclick=()=>beginTalk(a)}
 function render(){ $('clock').textContent=time();$('day').textContent='第 '+day+' 天';$('state').textContent=running?'运行中':'已暂停';renderList();renderDetail();draw()}
 function draw(){
  ctx.clearRect(0,0,768,544);
@@ -495,7 +507,7 @@ $('eatFood').onclick=()=>eatItem(player.inventory.sandwich?'sandwich':'water');
 $('drinkCoffee').onclick=drinkCoffee;$('closeStore').onclick=closeStore;
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
 
-log('世界初始化。8位居民开始按照各自的日程生活。');render();updateLifeUI();
+$('population').textContent=agents.length;log('世界初始化。12位居民开始按照各自的日程生活。');render();updateLifeUI();
 function frame(now){
  const realDt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
  if(running){
