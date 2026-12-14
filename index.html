@@ -15,7 +15,7 @@
 <section>
 <div class="panel">
 <div class="muted">WORLD CLOCK · AMERICA/CHICAGO</div><div id="clock" class="clock">Initializing…</div>
-<div class="toolbar"><button id="start">开始运行</button><button id="pause" class="alt">暂停</button><button id="step" class="alt">推进10分钟</button><button id="reload" class="alt">重新加载道路</button></div>
+<div class="toolbar"><button id="start">开始运行</button><button id="pause" class="alt">暂停</button><button id="step" class="alt">推进10分钟</button><button id="save" class="alt">保存世界</button><button id="load" class="alt">读取存档</button><button id="reload" class="alt">重新加载道路</button></div>
 <div id="status" class="status">正在初始化地图…</div>
 <div class="stats"><div class="stat"><b id="population">0</b><span>NPC AGENTS</span></div><div class="stat"><b id="moving">0</b><span>MOVING</span></div><div class="stat"><b id="roads">0</b><span>ROAD NODES</span></div></div>
 </div>
@@ -35,7 +35,7 @@ const CENTER=[41.5868,-93.6250],TZ="America/Chicago",MINUTE=60000;
 const map=L.map("map").setView(CENTER,15);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
 const roadLayer=L.layerGroup().addTo(map),poiLayer=L.layerGroup().addTo(map),agentLayer=L.layerGroup().addTo(map),routeLayer=L.layerGroup().addTo(map);
-let graph=new Map(),roadCount=0,agents=[],pois=[],households=[],events=[],timer=null,selected=null,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),networkReady=false;
+let graph=new Map(),roadCount=0,agents=[],pois=[],households=[],events=[],timer=null,selected=null,lastAutosave=worldEpoch,worldEpoch=Date.parse("2026-12-14T08:00:00-06:00"),networkReady=false;
 const fmt=(opts)=>new Intl.DateTimeFormat("en-US",{timeZone:TZ,...opts});
 const localParts=()=>{const p=fmt({year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(worldEpoch));const o={};p.forEach(x=>o[x.type]=x.value);return o};
 const localMinute=()=>{const p=localParts();return Number(p.hour)*60+Number(p.minute)};
@@ -66,7 +66,7 @@ async function loadRoads(){
  });
  roadCount=graph.size;document.getElementById("roads").textContent=roadCount;
  if(roadCount<20){status("找到的道路节点太少，不能可靠寻路。请稍后重试。","bad");return}
- window.__roadResponse=data;makeNodeIndex(data);buildPOIs(data);networkReady=true;createAgents();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点；找到 "+pois.length+" 个可识别地点。","good");
+ window.__roadResponse=data;makeNodeIndex(data);buildPOIs(data);networkReady=true;createAgents();const restored=restoreWorld();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点；找到 "+pois.length+" 个可识别地点。"+(restored?" 已恢复本地存档。":""),"good");
  log("Walkable road graph loaded: "+ways+" ways, "+roadCount+" nodes");
  render();map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:[8,8]});
 }
@@ -172,16 +172,49 @@ function processSocialInteractions(){
   log(a.name+" talked with "+b.name+(a.householdId===b.householdId?" at home":" in the neighborhood"));conversations++;
  }
 }
-function tick(){worldEpoch+=MINUTE;const m=localMinute();agents.forEach(a=>{const p=planFor(a,m);setPlan(a,p);move(a);updateNeeds(a,m);a.marker.setLatLng([a.lat,a.lon])});processSocialInteractions();render()}
+function tick(){worldEpoch+=MINUTE;const m=localMinute();agents.forEach(a=>{const p=planFor(a,m);setPlan(a,p);move(a);updateNeeds(a,m);a.marker.setLatLng([a.lat,a.lon])});processSocialInteractions();if(worldEpoch-lastAutosave>=10*MINUTE)saveWorld(true);render()}
 function render(){document.getElementById("clock").textContent=clockText();document.getElementById("moving").textContent=agents.filter(a=>a.moving).length;document.getElementById("npcList").innerHTML=agents.map(a=>'<div class="npc" data-id="'+a.id+'"><b>'+a.id+'</b> · '+esc(a.name)+'<small>'+esc(a.role)+' · '+esc(a.activity)+(a.moving?" · walking":"")+'</small></div>').join("");document.querySelectorAll(".npc").forEach(el=>el.addEventListener("click",()=>{selected=agents.find(a=>a.id===el.dataset.id);if(selected){map.panTo([selected.lat,selected.lon]);drawSelectedRoute();renderDetails()}}));if(selected)renderDetails()}
 function drawSelectedRoute(){routeLayer.clearLayers();if(!selected||!selected.path)return;const pts=selected.path.map(id=>nodeById.get(id)).filter(Boolean).map(p=>[p.lat,p.lon]);if(pts.length>1)L.polyline(pts,{color:"#38bdf8",weight:4,opacity:.9,dashArray:"7 5"}).addTo(routeLayer)}
 function renderDetails(){if(!selected)return;const a=selected;document.getElementById("details").innerHTML="<b>"+esc(a.id)+" · "+esc(a.name)+"</b><br>Age: "+a.age+"<br>Occupation: "+esc(a.role)+"<br>Household: "+esc(a.householdId)+" · "+esc(a.familyRole)+"<br>Needs — Hunger: "+a.needs.hunger.toFixed(0)+" / Energy: "+a.needs.energy.toFixed(0)+" / Social: "+a.needs.social.toFixed(0)+" / Hygiene: "+a.needs.hygiene.toFixed(0)+"<br>Money: $"+a.money.toFixed(2)+"<br>Activity: "+esc(a.activity)+"<br>Destination: "+esc(a.destLabel)+"<br>Movement: "+(a.moving?"Walking along road":"Stationary")+"<br>Route nodes remaining: "+Math.max(0,a.path.length-1-a.pathIndex)+"<br>Walking speed: "+a.speed.toFixed(0)+" m/min<br>Home node: "+a.home+"<br>Destination node: "+a.dest+"<br>Position: "+a.lat.toFixed(5)+", "+a.lon.toFixed(5)+(a.blocked?'<br><span class="bad">Route blocked — no off-road movement</span>':"")}
+const SAVE_KEY="reality-kernel-living-city-v1";
+function saveWorld(silent=false){
+ try{
+  const payload={version:1,savedAt:Date.now(),worldEpoch,households,events:events.slice(0,90),agents:agents.map(a=>({id:a.id,name:a.name,role:a.role,age:a.age,familyRole:a.familyRole,householdId:a.householdId,home:a.home,work:a.work,lat:a.lat,lon:a.lon,dest:a.dest,destLabel:a.destLabel,activity:a.activity,path:a.path,pathIndex:a.pathIndex,edgeProgress:a.edgeProgress,moving:a.moving,speed:a.speed,offset:a.offset,lunch:a.lunch,endWork:a.endWork,leisure:a.leisure,traits:a.traits,needs:a.needs,money:a.money,relationships:a.relationships,socialCooldowns:a.socialCooldowns,lastSocialAt:a.lastSocialAt,lastMealAt:a.lastMealAt,lastPlan:a.lastPlan,blocked:a.blocked,retryAt:a.retryAt,destCache:a.destCache}))};
+  window.localStorage.setItem(SAVE_KEY,JSON.stringify(payload));lastAutosave=worldEpoch;
+  if(!silent){status("世界存档已保存。","good");log("World state saved locally")}
+  return true;
+ }catch(e){if(!silent)status("保存失败："+e.message,"bad");return false}
+}
+function restoreWorld(){
+ try{
+  const raw=window.localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const data=JSON.parse(raw);if(data.version!==1||!Array.isArray(data.agents))return false;
+  const validNodes=arr=>Array.isArray(arr)&&arr.length>0&&arr.every(id=>nodeById.has(id));
+  if(Number.isFinite(data.worldEpoch))worldEpoch=data.worldEpoch;
+  if(Array.isArray(data.households))households=data.households;
+  if(Array.isArray(data.events))events=data.events.slice(0,90);
+  data.agents.forEach(saved=>{
+   const a=agents.find(x=>x.id===saved.id);if(!a||!nodeById.has(saved.home)||!nodeById.has(saved.work))return;
+   const keys=["name","role","age","familyRole","householdId","home","work","lat","lon","dest","destLabel","activity","pathIndex","edgeProgress","moving","speed","offset","lunch","endWork","leisure","money","lastSocialAt","lastMealAt","lastPlan","blocked","retryAt"];
+   keys.forEach(k=>{if(saved[k]!==undefined)a[k]=saved[k]});
+   if(nodeById.has(a.dest)===false)a.dest=a.home;
+   if(validNodes(saved.path)){a.path=saved.path.slice();a.pathIndex=Math.max(0,Math.min(a.path.length-1,Number(saved.pathIndex)||0));a.edgeProgress=Math.max(0,Number(saved.edgeProgress)||0)}
+   else{a.path=[a.dest];a.pathIndex=0;a.edgeProgress=0;a.moving=false;a.blocked=false}
+   ["traits","needs","relationships","socialCooldowns","destCache"].forEach(k=>{if(saved[k]&&typeof saved[k]==="object")a[k]={...saved[k]}});
+   if(!Number.isFinite(a.lat)||!Number.isFinite(a.lon)){const p=nodeById.get(a.home);a.lat=p.lat;a.lon=p.lon}
+   a.marker.setLatLng([a.lat,a.lon]);
+  });
+  lastAutosave=worldEpoch;render();log("Saved world restored");return true;
+ }catch(e){status("存档无法读取："+e.message,"bad");return false}
+}
 function stop(){if(timer){clearInterval(timer);timer=null}document.getElementById("start").textContent="开始运行"}
 function start(){if(!networkReady||timer)return;timer=setInterval(tick,1000);document.getElementById("start").textContent="运行中";status("Simulation running · 1 real second = 1 simulated minute","good")}
 document.getElementById("start").onclick=start;
 document.getElementById("pause").onclick=()=>{stop();status("Simulation paused")};
 document.getElementById("step").onclick=()=>{stop();if(!networkReady){status("道路网络尚未就绪，暂时不能推进。","warn");return}for(let i=0;i<10;i++)tick();status("已推进10分钟。","good")};
 document.getElementById("reload").onclick=loadRoads;
+document.getElementById("save").onclick=()=>saveWorld(false);
+document.getElementById("load").onclick=()=>{if(networkReady){const ok=restoreWorld();if(ok)status("已读取本地世界存档。","good");else status("没有可用的本地存档。","warn")}else status("请先加载道路网络。","warn")};
 render();loadRoads();
 </script>
 </body>
