@@ -70,6 +70,8 @@ const context = {
   document: { getElementById, querySelectorAll: () => [] },
   window: { handlers: {}, addEventListener(type,fn){this.handlers[type]=fn}, localStorage: { data: new Map(), setItem(k,v){this.data.set(k,v)}, getItem(k){return this.data.get(k) ?? null} } },
   fetch: (...args) => mockFetch(...args),
+  setTimeout: (fn) => { fn(); return 1; },
+  clearTimeout: () => {},
   setInterval: () => 1,
   clearInterval: () => {},
 };
