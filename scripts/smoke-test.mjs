@@ -67,6 +67,7 @@ assert.equal(vm.runInContext("networkReady", context), true, "road network loads
 assert.equal(vm.runInContext("agents.length", context), 32, "32 agents initialized");
 assert.equal(vm.runInContext("households.length", context), 12, "12 households initialized");
 assert.equal(vm.runInContext("households.reduce((n,h)=>n+h.members.length,0)", context), 32, "all agents belong to a household");
+assert.ok(vm.runInContext("households.every(h => h.members.every(id => agents.find(a => a.id === id).home === h.home))", context), "household members share a home");
 assert.ok(vm.runInContext("agents.every(a => a.householdId && a.needs && a.traits && a.relationships)", context), "agents have household, needs, traits and relationships");
 assert.ok(vm.runInContext("agents.every(a => Object.values(a.needs).every(v => Number.isFinite(v) && v >= 0 && v <= 100))", context), "agent needs remain within valid ranges");
 assert.ok(vm.runInContext("roadCount", context) >= 100, "road graph has enough nodes");
@@ -77,6 +78,14 @@ assert.ok(vm.runInContext('agents.every(a => nodeById.has(a.work))', context), "
 assert.ok(vm.runInContext('route(agents[0].home, agents[0].work)?.length > 1', context), "shortest path connects home and workplace");
 vm.runInContext("tick()", context);
 assert.ok(vm.runInContext("worldEpoch > Date.parse('2026-12-14T08:00:00-06:00')", context), "simulation clock advances");
+vm.runInContext("agents[0].activity=\"Sleeping\"; agents[0].needs.energy=40; updateNeeds(agents[0],200)", context);
+assert.ok(vm.runInContext("agents[0].needs.energy > 40", context), "sleep restores energy");
+vm.runInContext("agents[0].activity=\"Working\"; agents[0].needs.energy=40; updateNeeds(agents[0],700)", context);
+assert.ok(vm.runInContext("agents[0].needs.energy < 40", context), "work consumes energy");
+vm.runInContext("agents[0].needs.energy=5; agents[0].needs.hunger=99; agents[0].activity=\"Working\"", context);
+assert.equal(vm.runInContext("planFor(agents[0],800)[0]", context), "Getting food", "hunger can override the schedule");
+vm.runInContext("agents[0].needs.hunger=20; agents[0].needs.energy=5", context);
+assert.equal(vm.runInContext("planFor(agents[0],800)[0]", context), "Resting", "low energy triggers rest");
 vm.runInContext("agents.forEach(a => { a.moving=false; a.lat=nodeById.get(a.home).lat; a.lon=nodeById.get(a.home).lon; a.needs.social=100; a.traits.sociability=1; a.lastSocialAt=0; a.socialCooldowns={}; }); seed=1; processSocialInteractions()", context);
 assert.ok(vm.runInContext("agents.some(a => Object.values(a.relationships).some(v => v > 48))", context), "social encounters can improve relationships");
 const savedHunger = vm.runInContext("agents[0].needs.hunger", context);
