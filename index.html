@@ -65,7 +65,7 @@ async function loadRoads(){
  });
  roadCount=graph.size;document.getElementById("roads").textContent=roadCount;
  if(roadCount<20){status("找到的道路节点太少，不能可靠寻路。请稍后重试。","bad");return}
- networkReady=true;createAgents();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点。NPC 将沿道路移动。","good");
+ window.__roadResponse=data;networkReady=true;createAgents();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点。NPC 将沿道路移动。","good");
  log("Walkable road graph loaded: "+ways+" ways, "+roadCount+" nodes");
  render();map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:[8,8]});
 }
@@ -90,13 +90,14 @@ function createAgents(){
  document.getElementById("population").textContent=agents.length;document.getElementById("count").textContent=agents.length+" agents";log(agents.length+" independent agents initialized");
 }
 function randomDestination(a,kind){const base=nodeById.get(a.home),ids=[...nodeById.keys()];let best=null,bestScore=Infinity;for(let i=0;i<70;i++){const id=ids[Math.floor(rnd()*ids.length)],p=nodeById.get(id),d=distance(base,p);if(d<100||d>1450)continue;let score=Math.abs(d-(kind==="park"?750:kind==="shop"?420:600))+rnd()*300;if(score<bestScore){best=id;bestScore=score}}return best||a.home}
+function cachedDestination(a,key,kind){if(!a.destCache)a.destCache={};if(!a.destCache[key])a.destCache[key]=randomDestination(a,kind);return a.destCache[key]}
 function planFor(a,m){
  const t=(m+a.offset+1440)%1440;
  if(t<365)return["Sleeping","Home",a.home];
  if(a.role==="Retired"){
   if(t<520)return["Breakfast / morning routine","Home",a.home];
-  if(t<710)return["Walking / errands","Neighborhood",randomDestination(a,"park")];
-  if(t<850)return["Lunch","Local stop",randomDestination(a,"shop")];
+  if(t<710)return["Walking / errands","Neighborhood",cachedDestination(a,"retired-walk","park")];
+  if(t<850)return["Lunch","Local stop",cachedDestination(a,"retired-lunch","shop")];
   if(t<1030)return["Personal time","Neighborhood",randomDestination(a,"park")];
   if(t<1260)return["At home","Home",a.home];
   return["Preparing for sleep","Home",a.home]
@@ -107,14 +108,14 @@ function planFor(a,m){
  if(t<lunch+55)return["Lunch break","Local stop",randomDestination(a,"shop")];
  if(t<end)return[a.role==="Student"?"Classes / study":"Working","Workplace",a.work];
  if(t<end+65)return["Commuting home","Home",a.home];
- if(t<1210&&a.leisure>.27)return["Leisure / social time","Neighborhood",randomDestination(a,a.leisure>.65?"park":"shop")];
+ if(t<1210&&a.leisure>.27)return["Leisure / social time","Neighborhood",cachedDestination(a,"evening-leisure",a.leisure>.65?"park":"shop")];
  return["At home","Home",a.home]
 }
 function setPlan(a,p){
  const key=p[0]+"|"+p[2];if(a.lastPlan===key)return;a.lastPlan=key;
  if(a.dest===p[2]){a.activity=p[0];a.destLabel=p[1];return}
- const r=route(a.dest,p[2]);if(!r){a.blocked=true;a.moving=false;a.activity="Route unavailable";log(a.name+" cannot reach "+p[1]+" (disconnected road graph)");return}
- a.path=r;a.pathIndex=0;a.edgeProgress=0;a.dest=p[2];a.destLabel=p[1];a.activity=p[0];a.blocked=false;a.moving=r.length>1;
+ const start=nearestNode(a.lat,a.lon);const r=route(start,p[2]);if(!r){a.blocked=true;a.moving=false;a.activity="Route unavailable";log(a.name+" cannot reach "+p[1]+" (disconnected road graph)");return}
+ a.path=r;a.pathIndex=0;a.edgeProgress=0;if(start&&nodeById.has(start)){a.lat=nodeById.get(start).lat;a.lon=nodeById.get(start).lon}a.dest=p[2];a.destLabel=p[1];a.activity=p[0];a.blocked=false;a.moving=r.length>1;
  if(a.moving)log(a.name+" started walking to "+p[1]);else log(a.name+" is at "+p[1])
 }
 function move(a){
