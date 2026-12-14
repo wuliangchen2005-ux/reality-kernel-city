@@ -40,6 +40,11 @@ const required = [
   "needs:{hunger:",
   "America/Chicago",
   "overpass-api.de/api/interpreter",
+  "const body=await res.text()",
+  "JSON.parse(body)",
+  "已尝试两个 Overpass 服务器",
+  "graph.clear();pois=[]",
+  "原有模拟状态已保留",
   "w.tags.foot===\"no\"",
 ];
 for (const marker of required) {
