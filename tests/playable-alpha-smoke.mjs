@@ -32,6 +32,8 @@ try {
   await page.locator("#pause").click();
   await page.locator("#goStore").click();
   assert.equal(await page.locator("#storeSheet").isVisible(), true, "store should open at its entrance");
+  assert.equal(await page.locator("#storeInterior").isVisible(), true, "illustrated store interior should render");
+  assert.ok(await page.locator("#storeInterior").evaluate(el => el.width === 440 && el.height === 190), "store interior canvas should have its designed dimensions");
   await page.locator('[data-buy="sandwich"]').click();
   assert.equal(await page.locator("#wallet").textContent(), "$29", "purchase should deduct cash");
   assert.match(await page.locator("#inventory").textContent(), /三明治 ×1/, "food should enter inventory");
