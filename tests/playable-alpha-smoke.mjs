@@ -17,6 +17,7 @@ try {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.addInitScript(() => {
+    if (localStorage.getItem("rk_smalltown_v03")) return;
     localStorage.setItem("rk_smalltown_v03", JSON.stringify({
       minutes: 480,
       day: 1,
