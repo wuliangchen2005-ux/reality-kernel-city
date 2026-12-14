@@ -3,12 +3,12 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#263c3a 0%,#111d24 46%,#0b141b 100%);color:#e8edf2;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}header{padding:11px 14px;background:linear-gradient(110deg,#152b2b,#1b2a34 55%,#2b3029);border-bottom:1px solid #40554d;box-shadow:0 8px 28px #0004;display:flex;justify-content:space-between;align-items:center;gap:8px}header b{letter-spacing:.5px}header small{color:#9eafba}.tag{display:inline-block;border-radius:5px;padding:3px 7px;background:#293e49;color:#c6dfd1;font-size:11px}main{max-width:1160px;margin:auto;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:10px}.panel{background:linear-gradient(145deg,#1d3038,#17262f);border:1px solid #38504f;border-radius:13px;padding:12px;margin-bottom:10px;box-shadow:0 8px 22px #0002}.scene{background:#223a34;border-radius:13px;overflow:hidden;border:1px solid #597067;box-shadow:0 14px 34px #0005}canvas{display:block;width:100%;height:auto;image-rendering:auto;touch-action:none}.hud{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.clock{font-size:20px;font-weight:750}.muted{color:#9eafba;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stat{background:#12202a;border-radius:7px;padding:7px}.stat b{font-size:17px;display:block}.stat span{font-size:11px;color:#9eafba}.controls{display:flex;justify-content:space-between;align-items:center;gap:12px}.dpad{display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:38px 38px 38px;gap:3px}.dpad button{padding:0;font-size:17px}.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}.dpad .hint{grid-column:2;grid-row:3;font-size:9px;background:#253743}button{border:1px solid #648c72;border-radius:9px;background:linear-gradient(180deg,#527e63,#365c49);color:white;padding:10px 12px;font-weight:650;touch-action:manipulation}button.secondary{background:linear-gradient(180deg,#405765,#2d414c)}button:active{filter:brightness(1.25)}button:disabled{opacity:.45}.actions{display:flex;flex-wrap:wrap;gap:6px}.actions button{flex:1}.inputrow{display:flex;gap:6px}.inputrow input{min-width:0;flex:1;background:#101c25;color:#fff;border:1px solid #405461;border-radius:7px;padding:11px;font-size:14px}.inputrow button{white-space:nowrap}.notice{min-height:36px;line-height:1.5;color:#d9e7dc}.npcrow,.event{padding:7px 2px;border-bottom:1px solid #30414d}.npcrow{cursor:pointer}.npcrow.active{background:#243a43;border-radius:5px;padding-left:6px}.npcrow b{color:#b4e1bb}.npcrow small{display:block;color:#9eafba}.npcdetail{font-size:12px;line-height:1.65;color:#c7d2d9}.bar{height:5px;background:#344650;border-radius:9px;overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;background:#9acb9b}.log{max-height:190px;overflow:auto;font-size:12px}.event{line-height:1.5}.footer{padding:4px 2px 12px;color:#91a3ae;font-size:11px}.chatbox{background:#12202a;border-radius:7px;padding:8px;margin-top:8px}.chatline{font-size:12px;line-height:1.55;margin:4px 0}.chatline strong{color:#a9dfb1}.topicrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.topicrow button{font-size:11px;padding:6px 8px;background:#354956}.side{min-width:0}@media(max-width:760px){main{display:block;padding:7px}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side .panel{margin:0}.side .wide{grid-column:1/-1}.clock{font-size:18px}.controls{padding-bottom:3px}}
 
-.life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden]{display:none}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
+.life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden],.home-sheet[hidden]{display:none}.home-sheet{position:fixed;z-index:21;inset:0;background:#071018e8;display:grid;place-items:center;padding:18px}.home-card{width:min(440px,100%);background:#202d32;border:1px solid #65766c;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.home-card canvas{width:100%;height:auto;border-radius:9px;border:1px solid #66796b;margin:12px 0;background:#b6a58b}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
 </style></head><body>
-<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.6</small></div><span class="tag">SMALL TOWN · LIVING WORLD</span></header>
+<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.7</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.7</span></header>
 <main><section>
 <div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">8</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
-<div class="scene"><canvas id="game" width="768" height="544" aria-label="像素小镇地图"></canvas></div>
+<div class="scene"><canvas id="game" width="768" height="544" aria-label="Small Town illustrated living world"></canvas></div>
 <div class="panel"><div class="controls"><div><div class="dpad"><button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button><span class="tag hint">移动</span></div></div><div style="flex:1"><div class="actions"><button id="interact">互动 / 交谈</button><button class="secondary" id="pause">暂停世界</button></div><div class="muted" style="margin-top:7px">也可以使用键盘方向键或 WASD（电脑）。点击地图上的居民可查看其状态。</div></div></div></div>
 <div class="panel"><b>自由文字指令</b><div class="muted" style="margin:4px 0 8px">直接告诉角色你想做什么。系统会尝试理解行动，不保证行动必然成功。</div><div class="inputrow"><input id="command" placeholder="例如：我走进便利店 / 和附近的人聊聊天"><button id="send">执行</button></div><div id="response" class="notice" style="margin-top:8px">你站在镇中心附近。居民正在按各自的日程生活。</div><div id="chatbox" class="chatbox" hidden><div><strong id="chatTitle">交谈</strong><span class="muted" id="chatStatus"></span></div><div id="chatLines"></div><div class="topicrow"><button data-topic="weather">聊聊天气</button><button data-topic="town">聊聊小镇</button><button data-topic="work">聊聊工作</button><button data-topic="family">聊聊家人</button><button data-topic="hobby">聊聊兴趣</button><button data-topic="food">聊聊吃的</button><button data-topic="bye">结束交谈</button></div></div></div>
 
@@ -30,6 +30,7 @@
 <div class="store-sheet" id="storeSheet" hidden>
  <div class="store-card">
   <div class="hud"><div><b>Corner Store · 街角便利店</b><div class="muted">Maya 正在柜台附近工作</div></div><button class="secondary" id="closeStore">离开</button></div>
+  <canvas id="storeInterior" width="440" height="190" aria-label="便利店室内场景" style="width:100%;height:auto;display:block;border-radius:9px;border:1px solid #5d7166;margin:12px 0;background:#c8b997"></canvas>
   <div class="muted" id="storeWallet">现金：$35</div>
   <div class="store-item"><div><b>三明治</b><small>恢复饥饿值 42 · 可随身携带</small></div><button data-buy="sandwich">购买 $6</button></div>
   <div class="store-item"><div><b>热咖啡</b><small>恢复精力 24 · 轻微增加饥饿</small></div><button data-buy="coffee">购买 $3</button></div>
@@ -37,6 +38,7 @@
   <div class="muted" style="margin-top:12px">商品购买会扣除现金并进入背包。离开商店后才能继续自由行动。</div>
  </div>
 </div>
+<div class="home-sheet" id="homeSheet" hidden><div class="home-card"><div class="hud"><div><b>Maple House · 住宅</b><div class="muted">一间普通的小镇住宅</div></div><button class="secondary" id="closeHome">离开</button></div><canvas id="homeInterior" width="440" height="210" aria-label="住宅室内场景"></canvas><div class="muted" id="homeStatus">你回到了家。可以休息，也可以重新出门。</div><div class="life-actions" style="margin-top:10px"><button id="sleepInBed">睡 7 小时</button></div></div></div>
 </section><aside class="side"><div class="panel"><b>附近的人</b><div class="muted">选择居民查看当前状态</div><div id="npcList"></div></div><div class="panel"><b>选中居民</b><div id="npcDetail" class="npcdetail">点击地图上的居民或右侧名单。</div></div><div class="panel wide"><b>世界事件记录</b><div id="events" class="log"></div></div><div class="footer wide">Playable Alpha：可自由移动、访问便利店和公园、购买与使用物品、管理饥饿和精力、完成每日生活目标，并与独立行动的居民交谈。居民对话仍由本地规则生成；完整室内空间、复杂语言理解和深层社会关系仍在开发。</div></aside></main>
 <script>
 (()=>{'use strict';
@@ -286,10 +288,10 @@ function draw(){
  // Draw residents as small illustrated people with shadows, hair, clothing and name tags.
  function person(a,isPlayer=false){
   const x=a.x*T,y=a.y*T,shirt=isPlayer?'#477f9b':['#b76c55','#648ca4','#9a78a5','#c29c55','#668b76','#a56c59','#6d8197','#a17a59'][a.id-1]||'#6d8197';
-  ctx.save();ctx.translate(x,y);
+  ctx.save();const moving=!!(a.path&&a.pathIndex<a.path.length);const phase=worldSeconds*9+(isPlayer?0:a.id*.9);const bob=moving?Math.abs(Math.sin(phase))*1.7:Math.sin(phase*.55)*.55;ctx.translate(x,y+bob);
   ctx.fillStyle='#17251e55';ctx.beginPath();ctx.ellipse(0,8,9,4,0,0,Math.PI*2);ctx.fill();
   // legs
-  round(-5,1,4,10,2,'#38414a');round(1,1,4,10,2,'#38414a');
+  round(-5,1+(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');round(1,1-(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');
   // torso and arms
   round(-7,-8,14,13,5,shirt,'#263b3b');round(-10,-6,4,10,2,shirt);round(6,-6,4,10,2,shirt);
   // neck and head
@@ -307,6 +309,33 @@ function draw(){
  person(player,true);
  // Warm atmospheric vignette keeps the world visually cohesive.
  const vignette=ctx.createRadialGradient(384,260,180,384,260,470);vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#15211d38');ctx.fillStyle=vignette;ctx.fillRect(0,0,768,544);
+ // Time-of-day lighting derived from the simulation clock.
+ const hour=(minutes/60)%24;
+ let darkness=0;
+ if(hour<5.5) darkness=.54;
+ else if(hour<7.5) darkness=.54*(7.5-hour)/2;
+ else if(hour>19.5) darkness=.58;
+ else if(hour>17.5) darkness=.58*(hour-17.5)/2;
+ const tint=ctx.createLinearGradient(0,0,0,544);
+ tint.addColorStop(0,'rgba(16,27,52,'+(darkness*.66)+')');
+ tint.addColorStop(1,'rgba(20,31,48,'+darkness+')');
+ ctx.fillStyle=tint;ctx.fillRect(0,0,768,544);
+ if(darkness>.08){
+  ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=darkness*.7;
+  [[3.7,3.7],[17.7,3.7],[3.7,13.7],[17.7,13.7],[9,6.6],[15.5,6.6],[9,10.5],[15.5,11.2]].forEach(([x,y],i)=>{
+   const px=x*T,py=y*T;const r=ctx.createRadialGradient(px,py,1,px,py,54);
+   r.addColorStop(0,i<4?'#f2c77a88':'#f3d99a55');r.addColorStop(1,'#f3d99a00');
+   ctx.fillStyle=r;ctx.fillRect(px-54,py-54,108,108);
+  });ctx.restore();
+ }
+ const weatherText=$('weather').textContent;
+ if(/雨/.test(weatherText)){
+  ctx.save();ctx.strokeStyle='#c6d8e888';ctx.lineWidth=1;
+  const rainT=worldSeconds*85;
+  for(let i=0;i<46;i++){let x=(i*97+rainT*1.7)%768,y=(i*53+rainT*3.4)%544;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+9);ctx.stroke()}
+  ctx.restore();
+ }
+
 }
 function save(){try{localStorage.setItem('rk_smalltown_v03',JSON.stringify({minutes,day,player:{x:player.x,y:player.y,cash:player.cash,hunger:player.hunger,energy:player.energy,inventory:player.inventory},lifeTasks,agents:agents.map(a=>({...a,path:[],conversation:null})),events:events.slice(0,30)}))}catch(e){}}
 function interact(){let a=agents.find(x=>x.id===selected),n=nearestAgent();if(a&&dist(a,player)<8)beginTalk(a);else if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。你可以先选择名单中的居民，再点击“走近并交谈”。')}
@@ -315,7 +344,7 @@ document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{let a=agents
 document.querySelectorAll('[data-dir]').forEach(b=>{let v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.dir],timer=null;const start=e=>{e.preventDefault();player.path=[];player.moveTarget=null;const step=()=>{let nx=player.x+v[0]*.23,ny=player.y+v[1]*.23;if(walkable(nx,player.y))player.x=nx;if(walkable(player.x,ny))player.y=ny};step();timer=setInterval(step,120)},stop=()=>{clearInterval(timer);timer=null};b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop))});
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;let v={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(v){e.preventDefault();player.path=[];player.x=clamp(player.x+v[0]*.22,.5,W-.5);player.y=clamp(player.y+v[1]*.22,.5,H-.5);if(!walkable(player.x,player.y)){player.x-=v[0]*.22;player.y-=v[1]*.22}}if(e.key===' '){e.preventDefault();interact()}});
-canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.2){selected=a.a.id;renderDetail();renderList()}});
+canvas.addEventListener('click',e=>{if(storeOpen)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.15){selected=a.a.id;renderDetail();renderList();if(dist(player,a.a)>2.4){let p=findPath(player.x,player.y,a.a.x,a.a.y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=a.a.id;say('你朝'+a.a.name+'走去。抵达后可以交谈。')}}}else if(walkable(x,y)){let p=findPath(player.x,player.y,x,y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始向指定位置移动。')}else say('那里目前没有可通行的路线。')}});
 
 function advanceWorldMinutes(amount){
  for(let i=0;i<amount;i++){
@@ -326,7 +355,7 @@ function advanceWorldMinutes(amount){
   agents.forEach(a=>updateAgent(a,1,1/.22));
  }
 }
-let storeOpen=false;
+let storeOpen=false,homeOpen=false;
 function nearPlace(p,r=2.6){return dist(player,p)<=r}
 function inventoryLabel(){const n=player.inventory;const items=[];if(n.sandwich)items.push('三明治 ×'+n.sandwich);if(n.coffee)items.push('咖啡 ×'+n.coffee);if(n.water)items.push('瓶装水 ×'+n.water);return items.length?items.join('、'):'空'}
 function playerMood(){return player.hunger>85?'饥饿':player.energy<18?'疲惫':player.hunger>65?'需要进食':player.energy<38?'有些困倦':'状态良好'}
@@ -356,12 +385,35 @@ function goToPlace(place,arrival){
  if(nearPlace(place,1.15)){arrival();return}
  const p=findPath(player.x,player.y,place.x,place.y);
  if(!p.length){say('当前没有可通行路线。');return}
- player.path=p;player.pathIndex=0;player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':'rk:rest';
+ player.path=p;player.pathIndex=0;player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':arrival===openHome?'rk:home':'rk:rest';
  say('你开始前往'+place.name+'。抵达前不会提前触发目的地互动。');
+}
+
+function drawStoreInterior(){
+ const c=$('storeInterior');if(!c)return;const x=c.getContext('2d'),w=c.width,h=c.height;
+ x.clearRect(0,0,w,h);
+ const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d8c9a8');g.addColorStop(1,'#a78d6c');x.fillStyle=g;x.fillRect(0,0,w,h);
+ // plank floor
+ for(let y=125;y<h;y+=13){x.strokeStyle='#8d765c';x.lineWidth=1;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
+ for(let xx=0;xx<w;xx+=44){x.strokeStyle='#9a8368';x.beginPath();x.moveTo(xx,125);x.lineTo(xx-18,h);x.stroke()}
+ // back wall and broad windows
+ x.fillStyle='#d8c7a6';x.fillRect(0,0,w,125);
+ x.fillStyle='#587b7b';x.fillRect(18,17,104,67);x.fillStyle='#b6d1c4';x.fillRect(24,23,92,55);
+ x.strokeStyle='#eee0bd';x.lineWidth=4;x.beginPath();x.moveTo(70,23);x.lineTo(70,78);x.moveTo(24,50);x.lineTo(116,50);x.stroke();
+ // shelf bays
+ for(let i=0;i<3;i++){let sx=148+i*88;x.fillStyle='#76543d';x.fillRect(sx,20,72,84);x.fillStyle='#a77c50';x.fillRect(sx-3,18,78,8);for(let row=0;row<3;row++){x.fillStyle='#d6b77d';x.fillRect(sx+2,42+row*20,68,4);for(let k=0;k<5;k++){x.fillStyle=['#b85f48','#d2aa56','#668d70','#527e91','#c7d0b2'][(i+k+row)%5];x.fillRect(sx+4+k*13,27+row*20,9,13)}}}
+ // checkout counter
+ x.fillStyle='#5d493a';x.fillRect(324,91,103,34);x.fillStyle='#b58c5e';x.fillRect(319,86,112,9);x.fillStyle='#354c4b';x.fillRect(343,70,34,16);x.fillStyle='#d5c8a8';x.fillRect(348,74,24,8);
+ // warm ceiling lights
+ for(const lx of [85,220,355]){x.fillStyle='#f4e4b9';x.beginPath();x.ellipse(lx,7,18,4,0,0,Math.PI*2);x.fill()}
+ // cashier silhouette behind counter
+ x.fillStyle='#263d3a';x.beginPath();x.arc(390,67,9,0,Math.PI*2);x.fill();x.fillRect(381,76,18,19);x.fillStyle='#e0b08b';x.fillRect(386,62,8,6);
+ x.fillStyle='#fff2d5';x.font='bold 11px system-ui';x.fillText('CORNER STORE',18,111);
+ x.fillStyle='#594633';x.font='10px system-ui';x.fillText('SNACKS  ·  DRINKS  ·  DAILY GOODS',18,121);
 }
 function openStore(){
  if(!nearPlace(places.shop,2.6)){goToPlace(places.shop,openStore);return}
- storeOpen=true;$('storeSheet').hidden=false;updateLifeUI();log('你走进街角便利店。');
+ storeOpen=true;$('storeSheet').hidden=false;drawStoreInterior();updateLifeUI();log('你走进街角便利店。');
 }
 function closeStore(){storeOpen=false;$('storeSheet').hidden=true;say('你离开了便利店，回到街道上。')}
 function buyItem(kind){
@@ -390,12 +442,39 @@ function restAtPark(){
  advanceWorldMinutes(18);player.energy=clamp(player.energy+22,0,100);
  say('你在公园长椅上坐了一会儿。精力恢复 22，时间推进 18 分钟。');log('玩家在公园休息了 18 分钟。');updateLifeUI();save();
 }
+function drawHomeInterior(){
+ const c=$('homeInterior');if(!c)return;const x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);
+ const wall=x.createLinearGradient(0,0,0,132);wall.addColorStop(0,'#e4d8c0');wall.addColorStop(1,'#c6b596');x.fillStyle=wall;x.fillRect(0,0,440,132);
+ x.fillStyle='#8a7157';x.fillRect(0,132,440,78);
+ for(let y=140;y<210;y+=14){x.strokeStyle='#6e5948';x.beginPath();x.moveTo(0,y);x.lineTo(440,y);x.stroke()}
+ x.fillStyle='#557b7b';x.fillRect(25,22,100,76);x.fillStyle='#b9d4d0';x.fillRect(31,28,88,64);
+ x.strokeStyle='#f1e4c8';x.lineWidth=5;x.beginPath();x.moveTo(75,28);x.lineTo(75,92);x.moveTo(31,60);x.lineTo(119,60);x.stroke();
+ x.fillStyle='#a88c69';x.fillRect(22,119,396,8);
+ x.fillStyle='#657c72';x.fillRect(25,145,120,42);x.fillStyle='#8fa394';x.fillRect(31,139,108,22);x.fillStyle='#d8c7a6';x.fillRect(47,145,28,16);
+ x.fillStyle='#6c4e3a';x.fillRect(166,157,45,8);x.fillRect(183,165,8,27);x.fillStyle='#d2b67e';x.fillRect(172,148,32,9);
+ x.fillStyle='#59483d';x.fillRect(267,108,151,84);x.fillStyle='#e7e0cf';x.fillRect(275,114,135,70);
+ x.fillStyle='#78918b';x.fillRect(275,139,135,45);x.fillStyle='#d8d1bf';x.fillRect(281,118,42,22);
+ x.fillStyle='#6c4f3d';x.fillRect(263,105,8,91);x.fillRect(414,105,8,91);
+ x.fillStyle='#74583f';x.fillRect(222,91,5,45);x.fillStyle='#f1d49b';x.beginPath();x.moveTo(207,92);x.lineTo(242,92);x.lineTo(235,71);x.lineTo(214,71);x.closePath();x.fill();
+ x.fillStyle='#5a4636';x.font='bold 11px system-ui';x.fillText('HOME · LIVING ROOM & BEDROOM',18,201);
+}
+function openHome(){
+ if(!nearPlace(places.homeA,2.8)){goToPlace(places.homeA,openHome);return}
+ homeOpen=true;$('homeSheet').hidden=false;drawHomeInterior();
+ $('homeStatus').textContent='你回到了家。室内安静，床铺已经整理好。';
+ say('你进入了住宅。可以在这里睡觉，或离开继续活动。');log('玩家进入 Maple House。');
+}
+function closeHome(){homeOpen=false;$('homeSheet').hidden=true;say('你离开住宅，回到街道上。')}
 function sleepAtHome(){
- const home=places.homeA;
- if(!nearPlace(home,2.8)){goToPlace(home,sleepAtHome);return}
- if(player.energy>82){say('你现在还不太困，暂时没有必要睡觉。');return}
+ if(!nearPlace(places.homeA,2.8)){goToPlace(places.homeA,openHome);return}
+ openHome();
+}
+function sleepInBed(){
+ if(player.energy>82){$('homeStatus').textContent='你现在精力还比较充足，暂时不太困。';say('你现在还不太困，暂时没有必要睡觉。');return}
  advanceWorldMinutes(420);player.energy=100;
- say('你回家睡了 7 小时。世界继续运行，精力恢复。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
+ $('homeStatus').textContent='你睡了 7 小时。窗外的光线和镇上居民的日程都发生了变化。';
+ say('你在家睡了 7 小时。世界逐分钟继续运行，精力恢复到 100。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
 }
 function handleLifeCommand(s){
  if(/背包|库存|我有什么/.test(s)){say('你的现金：$'+Math.floor(player.cash)+'。背包：'+inventoryLabel()+'。');return true}
@@ -411,7 +490,7 @@ function handleLifeCommand(s){
  return false;
 }
 $('goStore').onclick=openStore;$('goPark').onclick=()=>goToPlace(places.park,markParkVisit);
-$('restPark').onclick=restAtPark;$('sleepHome').onclick=sleepAtHome;
+$('restPark').onclick=restAtPark;$('sleepHome').onclick=sleepAtHome;$('closeHome').onclick=closeHome;$('sleepInBed').onclick=sleepInBed;
 $('eatFood').onclick=()=>eatItem(player.inventory.sandwich?'sandwich':'water');
 $('drinkCoffee').onclick=drinkCoffee;$('closeStore').onclick=closeStore;
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
@@ -433,7 +512,7 @@ function frame(now){
        moveAlong(player,step,2.15);
        if(player.pathIndex>=player.path.length){
          const target=player.moveTarget;player.moveTarget=null;
-         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else say('你已经到达目的地附近。')}
+         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else if(target==='rk:home')openHome();else say('你已经到达目的地附近。')}
          else say('你已到达目的地附近。');
        }
      }

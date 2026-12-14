@@ -29,14 +29,25 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*0\.6/i, "Expected current prototype marker build 0.6 was not found.");
+requireMatch(/build\s*0\.7/i, "Expected current prototype marker build 0.7 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
 requireMatch(/function building\(x,y,w,h,kind,label\)/, "Detailed building rendering is missing.");
 requireMatch(/COMMUNITY PARK/, "World location labels are missing.");
+requireMatch(/const hour=\(minutes\/60\)%24/, "Time-of-day lighting is missing.");
+requireMatch(/canvas\.addEventListener\(\x27click\x27/, "Pointer navigation handler is missing.");
+requireMatch(/const bob=moving\?/, "Resident movement animation is missing.");
 requireMatch(/image-rendering:auto/, "Canvas should use smooth rendering rather than pixelated scaling.");
 requireMatch(/storeSheet/, "Convenience-store interaction is missing.");
+requireMatch(/id="storeInterior"/, "Illustrated convenience-store interior is missing.");
+requireMatch(/function drawStoreInterior\(\)/, "Store interior renderer is missing.");
+requireMatch(/id="homeInterior"/, "Illustrated home interior is missing.");
+requireMatch(/function drawHomeInterior\(\)/, "Home interior renderer is missing.");
+requireMatch(/function sleepInBed\(\)/, "Explicit sleep interaction is missing.");
+requireMatch(/advanceWorldMinutes\(420\)/, "Seven-hour sleep must advance the world simulation.");
+requireMatch(/arrival===openHome\?\x27rk:home\x27/, "Home arrival must route into the home interior.");
+requireMatch(/target===\x27rk:home\x27\)openHome\(\)/, "Home arrival callback is missing.");
 requireMatch(/function handleLifeCommand/, "Life-action command handling is missing.");
 requireMatch(/function buyItem/, "Purchasing logic is missing.");
 requireMatch(/function eatItem/, "Food-use logic is missing.");

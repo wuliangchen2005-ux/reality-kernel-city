@@ -17,6 +17,7 @@ try {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.addInitScript(() => {
+    if (localStorage.getItem("rk_smalltown_v03")) return;
     localStorage.setItem("rk_smalltown_v03", JSON.stringify({
       minutes: 480,
       day: 1,
@@ -29,9 +30,12 @@ try {
   await page.goto("http://127.0.0.1:4173/game.html");
   assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
   assert.equal(await page.locator("#game").isVisible(), true, "town canvas should render");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "mobile page should not overflow horizontally");
   await page.locator("#pause").click();
   await page.locator("#goStore").click();
   assert.equal(await page.locator("#storeSheet").isVisible(), true, "store should open at its entrance");
+  assert.equal(await page.locator("#storeInterior").isVisible(), true, "illustrated store interior should render");
+  assert.ok(await page.locator("#storeInterior").evaluate(el => el.width === 440 && el.height === 190), "store interior canvas should have its designed dimensions");
   await page.locator('[data-buy="sandwich"]').click();
   assert.equal(await page.locator("#wallet").textContent(), "$29", "purchase should deduct cash");
   assert.match(await page.locator("#inventory").textContent(), /三明治 ×1/, "food should enter inventory");
@@ -47,9 +51,38 @@ try {
   assert.equal(saved.player.cash, 29, "cash should persist");
   assert.equal(saved.player.hunger, 0, "needs should persist");
   assert.equal(saved.lifeTasks.talked, true, "daily progress should persist");
+  await page.locator("#game").evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const x = rect.left + (22.5 * 32 / canvas.width) * rect.width;
+    const y = rect.top + (15.5 * 32 / canvas.height) * rect.height;
+    canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
+  });
+  assert.match(await page.locator("#response").textContent(), /开始向指定位置移动/, "tapping walkable ground should create a movement attempt");
+  await page.reload();
+  assert.equal(await page.locator("#wallet").textContent(), "$29", "saved cash should load after reload");
+  assert.equal(await page.locator("#playerHunger").textContent(), "0", "saved needs should load after reload");
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
+    state.player.x = 11.5; state.player.y = 9.8; state.player.energy = 60;
+    localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator("#sleepHome").click();
+  assert.equal(await page.locator("#homeSheet").isVisible(), false, "home should not open before the player reaches it");
+  await page.locator("#homeSheet").waitFor({ state: "visible", timeout: 12000 });
+  assert.equal(await page.locator("#homeSheet").isVisible(), true, "arrival at home should open the home interior");
+  assert.equal(await page.locator("#homeInterior").isVisible(), true, "home interior illustration should render");
+  assert.ok(await page.locator("#homeInterior").evaluate(el => el.width === 440 && el.height === 210), "home interior canvas should have its designed dimensions");
+  const beforeSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).minutes);
+  await page.locator("#sleepInBed").click();
+  const afterSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")));
+  const sleptMinutes = (afterSleep.minutes - beforeSleep + 1440) % 1440;
+  assert.ok(sleptMinutes >= 420 && sleptMinutes < 425, `sleep should advance at least seven hours without a large time jump (got ${sleptMinutes})`);
+  assert.equal(afterSleep.player.energy, 100, "sleep should restore player energy");
+  await page.locator("#closeHome").click();
   assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
   console.log("Playable Alpha browser smoke test: PASSED");
-  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, and save persistence.");
+  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, save persistence, tap navigation, home entry, and sleep time advancement.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
