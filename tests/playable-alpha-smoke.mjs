@@ -69,6 +69,7 @@ try {
   await page.reload();
   assert.equal(await page.locator("#wallet").textContent(), "$29", "saved cash should load after reload");
   assert.equal(await page.locator("#playerHunger").textContent(), "0", "saved needs should load after reload");
+  assert.match(await page.locator("#npcDetail").textContent(), /Ethan（熟悉）/, "resident social ties should persist after reload");
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
     state.player.x = 11.5; state.player.y = 9.8; state.player.energy = 60;
@@ -110,6 +111,9 @@ try {
   assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：坐在公园长椅上", "park rest should use the seated posture");
   const rested = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
   assert.ok(rested.energy > 70, "resting on the bench should restore energy");
+  await page.reload();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：坐在公园长椅上", "seated posture should persist after reload");
+  assert.equal(await page.locator("#standUp").isVisible(), true, "stand-up control should be restored after reload");
   await page.locator("#standUp").click();
   assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "player should be able to stand after resting");
   assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
