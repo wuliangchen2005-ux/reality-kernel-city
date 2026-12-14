@@ -2,7 +2,7 @@ name: Reality Kernel Quality Gate
 
 on:
   push:
-    branches: [main, "autonomous/**", "feature/**", "autonomous-dev-foundation"]
+    branches: [main, "autonomous/**", "feature/**", "autonomous-dev-foundation", "playable-alpha"]
   pull_request:
     branches: [main]
   schedule:
@@ -30,3 +30,21 @@ jobs:
           node-version: 22
       - name: Validate game source
         run: node scripts/validate-game.mjs
+
+  browser-smoke:
+    name: Mobile browser gameplay smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run mobile browser smoke test
+        run: npm run test:browser
