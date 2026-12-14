@@ -29,6 +29,7 @@ try {
   await page.goto("http://127.0.0.1:4173/game.html");
   assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
   assert.equal(await page.locator("#game").isVisible(), true, "town canvas should render");
+  await page.locator("#pause").click();
   await page.locator("#goStore").click();
   assert.equal(await page.locator("#storeSheet").isVisible(), true, "store should open at its entrance");
   await page.locator('[data-buy="sandwich"]').click();
