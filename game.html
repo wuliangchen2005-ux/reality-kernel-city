@@ -5,10 +5,10 @@
 
 .life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden]{display:none}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
 </style></head><body>
-<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.6</small></div><span class="tag">SMALL TOWN · LIVING WORLD</span></header>
+<header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.7</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.7</span></header>
 <main><section>
 <div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">8</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
-<div class="scene"><canvas id="game" width="768" height="544" aria-label="像素小镇地图"></canvas></div>
+<div class="scene"><canvas id="game" width="768" height="544" aria-label="Small Town illustrated living world"></canvas></div>
 <div class="panel"><div class="controls"><div><div class="dpad"><button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button><span class="tag hint">移动</span></div></div><div style="flex:1"><div class="actions"><button id="interact">互动 / 交谈</button><button class="secondary" id="pause">暂停世界</button></div><div class="muted" style="margin-top:7px">也可以使用键盘方向键或 WASD（电脑）。点击地图上的居民可查看其状态。</div></div></div></div>
 <div class="panel"><b>自由文字指令</b><div class="muted" style="margin:4px 0 8px">直接告诉角色你想做什么。系统会尝试理解行动，不保证行动必然成功。</div><div class="inputrow"><input id="command" placeholder="例如：我走进便利店 / 和附近的人聊聊天"><button id="send">执行</button></div><div id="response" class="notice" style="margin-top:8px">你站在镇中心附近。居民正在按各自的日程生活。</div><div id="chatbox" class="chatbox" hidden><div><strong id="chatTitle">交谈</strong><span class="muted" id="chatStatus"></span></div><div id="chatLines"></div><div class="topicrow"><button data-topic="weather">聊聊天气</button><button data-topic="town">聊聊小镇</button><button data-topic="work">聊聊工作</button><button data-topic="family">聊聊家人</button><button data-topic="hobby">聊聊兴趣</button><button data-topic="food">聊聊吃的</button><button data-topic="bye">结束交谈</button></div></div></div>
 
@@ -286,10 +286,10 @@ function draw(){
  // Draw residents as small illustrated people with shadows, hair, clothing and name tags.
  function person(a,isPlayer=false){
   const x=a.x*T,y=a.y*T,shirt=isPlayer?'#477f9b':['#b76c55','#648ca4','#9a78a5','#c29c55','#668b76','#a56c59','#6d8197','#a17a59'][a.id-1]||'#6d8197';
-  ctx.save();ctx.translate(x,y);
+  ctx.save();const moving=!!(a.path&&a.pathIndex<a.path.length);const phase=worldSeconds*9+(isPlayer?0:a.id*.9);const bob=moving?Math.abs(Math.sin(phase))*1.7:Math.sin(phase*.55)*.55;ctx.translate(x,y+bob);
   ctx.fillStyle='#17251e55';ctx.beginPath();ctx.ellipse(0,8,9,4,0,0,Math.PI*2);ctx.fill();
   // legs
-  round(-5,1,4,10,2,'#38414a');round(1,1,4,10,2,'#38414a');
+  round(-5,1+(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');round(1,1-(moving?Math.sin(phase)*1.5:0),4,10,2,'#38414a');
   // torso and arms
   round(-7,-8,14,13,5,shirt,'#263b3b');round(-10,-6,4,10,2,shirt);round(6,-6,4,10,2,shirt);
   // neck and head
@@ -307,6 +307,33 @@ function draw(){
  person(player,true);
  // Warm atmospheric vignette keeps the world visually cohesive.
  const vignette=ctx.createRadialGradient(384,260,180,384,260,470);vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#15211d38');ctx.fillStyle=vignette;ctx.fillRect(0,0,768,544);
+ // Time-of-day lighting derived from the simulation clock.
+ const hour=(minutes/60)%24;
+ let darkness=0;
+ if(hour<5.5) darkness=.54;
+ else if(hour<7.5) darkness=.54*(7.5-hour)/2;
+ else if(hour>19.5) darkness=.58;
+ else if(hour>17.5) darkness=.58*(hour-17.5)/2;
+ const tint=ctx.createLinearGradient(0,0,0,544);
+ tint.addColorStop(0,'rgba(16,27,52,'+(darkness*.66)+')');
+ tint.addColorStop(1,'rgba(20,31,48,'+darkness+')');
+ ctx.fillStyle=tint;ctx.fillRect(0,0,768,544);
+ if(darkness>.08){
+  ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=darkness*.7;
+  [[3.7,3.7],[17.7,3.7],[3.7,13.7],[17.7,13.7],[9,6.6],[15.5,6.6],[9,10.5],[15.5,11.2]].forEach(([x,y],i)=>{
+   const px=x*T,py=y*T;const r=ctx.createRadialGradient(px,py,1,px,py,54);
+   r.addColorStop(0,i<4?'#f2c77a88':'#f3d99a55');r.addColorStop(1,'#f3d99a00');
+   ctx.fillStyle=r;ctx.fillRect(px-54,py-54,108,108);
+  });ctx.restore();
+ }
+ const weatherText=$('weather').textContent;
+ if(/雨/.test(weatherText)){
+  ctx.save();ctx.strokeStyle='#c6d8e888';ctx.lineWidth=1;
+  const rainT=worldSeconds*85;
+  for(let i=0;i<46;i++){let x=(i*97+rainT*1.7)%768,y=(i*53+rainT*3.4)%544;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+9);ctx.stroke()}
+  ctx.restore();
+ }
+
 }
 function save(){try{localStorage.setItem('rk_smalltown_v03',JSON.stringify({minutes,day,player:{x:player.x,y:player.y,cash:player.cash,hunger:player.hunger,energy:player.energy,inventory:player.inventory},lifeTasks,agents:agents.map(a=>({...a,path:[],conversation:null})),events:events.slice(0,30)}))}catch(e){}}
 function interact(){let a=agents.find(x=>x.id===selected),n=nearestAgent();if(a&&dist(a,player)<8)beginTalk(a);else if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。你可以先选择名单中的居民，再点击“走近并交谈”。')}
@@ -315,7 +342,7 @@ document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{let a=agents
 document.querySelectorAll('[data-dir]').forEach(b=>{let v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.dir],timer=null;const start=e=>{e.preventDefault();player.path=[];player.moveTarget=null;const step=()=>{let nx=player.x+v[0]*.23,ny=player.y+v[1]*.23;if(walkable(nx,player.y))player.x=nx;if(walkable(player.x,ny))player.y=ny};step();timer=setInterval(step,120)},stop=()=>{clearInterval(timer);timer=null};b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop))});
 window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;let v={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(v){e.preventDefault();player.path=[];player.x=clamp(player.x+v[0]*.22,.5,W-.5);player.y=clamp(player.y+v[1]*.22,.5,H-.5);if(!walkable(player.x,player.y)){player.x-=v[0]*.22;player.y-=v[1]*.22}}if(e.key===' '){e.preventDefault();interact()}});
-canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.2){selected=a.a.id;renderDetail();renderList()}});
+canvas.addEventListener('click',e=>{if(storeOpen)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.15){selected=a.a.id;renderDetail();renderList();if(dist(player,a.a)>2.4){let p=findPath(player.x,player.y,a.a.x,a.a.y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=a.a.id;say('你朝'+a.a.name+'走去。抵达后可以交谈。')}}}else if(walkable(x,y)){let p=findPath(player.x,player.y,x,y);if(p.length){player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始向指定位置移动。')}else say('那里目前没有可通行的路线。')}});
 
 function advanceWorldMinutes(amount){
  for(let i=0;i<amount;i++){
