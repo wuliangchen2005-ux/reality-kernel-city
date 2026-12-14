@@ -29,6 +29,7 @@ try {
   await page.goto("http://127.0.0.1:4173/game.html");
   assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
   assert.equal(await page.locator("#game").isVisible(), true, "town canvas should render");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "mobile page should not overflow horizontally");
   await page.locator("#pause").click();
   await page.locator("#goStore").click();
   assert.equal(await page.locator("#storeSheet").isVisible(), true, "store should open at its entrance");
@@ -52,6 +53,22 @@ try {
   const canvasBox = await page.locator("#game").boundingBox();
   await page.mouse.click(canvasBox.x + canvasBox.width * (1.5 * 32 / 768), canvasBox.y + canvasBox.height * (1.5 * 32 / 544));
   assert.match(await page.locator("#response").textContent(), /开始向指定位置移动/, "tapping walkable ground should create a movement attempt");
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
+    state.player.x = 4.5; state.player.y = 6.5; state.player.energy = 60;
+    localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator("#sleepHome").click();
+  assert.equal(await page.locator("#homeSheet").isVisible(), true, "home interaction should open the home interior");
+  assert.equal(await page.locator("#homeInterior").isVisible(), true, "home interior illustration should render");
+  assert.ok(await page.locator("#homeInterior").evaluate(el => el.width === 440 && el.height === 210), "home interior canvas should have its designed dimensions");
+  const beforeSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).minutes);
+  await page.locator("#sleepInBed").click();
+  const afterSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")));
+  assert.equal((afterSleep.minutes - beforeSleep + 1440) % 1440, 420, "sleep should advance world time by seven hours");
+  assert.equal(afterSleep.player.energy, 100, "sleep should restore player energy");
+  await page.locator("#closeHome").click();
   assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
   console.log("Playable Alpha browser smoke test: PASSED");
   console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, and save persistence.");
