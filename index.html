@@ -64,7 +64,7 @@ async function loadRoads(){
    if(!data||!Array.isArray(data.elements))throw Error("JSON 响应缺少 elements 道路数据");
    if(!data.elements.some(e=>e.type==="way"&&e.nodes))throw Error("接口返回成功，但没有找到道路数据");
    break;
-  }catch(e){last=e.name==="AbortError"?"请求超时（45 秒）":e.message;attempts.push(new URL(url).hostname+"："+last)}
+  }catch(e){last=e.name==="AbortError"?"请求超时（45 秒）":e.message;attempts.push(url.split("/")[2]+"："+last)}
  }
  if(!data){const detail=attempts.join("；");status("道路数据加载失败："+last+"。已尝试两个 Overpass 服务器；原有模拟状态已保留。","bad");log("Road network load failed: "+detail);return}
  graph.clear();pois=[];roadLayer.clearLayers();poiLayer.clearLayers();agentLayer.clearLayers();routeLayer.clearLayers();agents=[];selected=null;networkReady=false;
