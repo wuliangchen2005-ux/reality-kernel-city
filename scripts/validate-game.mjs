@@ -29,7 +29,10 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*1\.2/i, "Expected current prototype marker build 1.0 was not found.");
+requireMatch(/build\s*1\.2/i, "Expected current prototype marker build 1.2 was not found.");
+requireMatch(/rkTeenSprite\.src='https:\/\/grab3d\.com\/m\/2d\/character-sprites\/walk\/teen-walk-se\.webp'/, "CC0 animated resident sprite source is missing.");
+requireMatch(/a\.id===2&&rkTeenSpriteReady/, "Ethan's animated sprite rendering branch is missing.");
+requireMatch(/ctx\.drawImage\(rkTeenSprite/, "Animated resident sprite is not drawn on the game canvas.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");

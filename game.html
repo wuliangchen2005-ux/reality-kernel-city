@@ -237,6 +237,10 @@ function renderEvents(){$('events').innerHTML=events.slice(0,14).map(e=>'<div cl
 function renderList(){let near=agents.map(a=>({...a,d:dist(a,player)})).sort((a,b)=>a.d-b.d);$('nearby').textContent=near.filter(a=>a.d<5).length;$('npcList').innerHTML=near.map(a=>'<div class="npcrow '+(selected===a.id?'active':'')+'" data-id="'+a.id+'"><b>'+a.name+'</b> <span class="muted">'+a.role+'</span><small>'+a.mood+' · '+(a.goalName||'日常活动')+' · '+a.d.toFixed(1)+'格</small></div>').join('');document.querySelectorAll('.npcrow').forEach(el=>el.onclick=()=>{selected=+el.dataset.id;renderDetail();renderList()})}
 function renderDetail(){let a=agents.find(x=>x.id===selected);if(!a)return;$('npcDetail').innerHTML='<b>'+a.name+'</b> · '+a.role+'<br>性格倾向：'+a.personality+'<br>位置：'+a.x.toFixed(1)+', '+a.y.toFixed(1)+'<br>当前状态：'+a.mood+'<br>当前日程：'+(a.goalName||'安排中')+'<br>饥饿：'+Math.round(a.hunger)+' / 100<div class="bar"><i style="width:'+a.hunger+'%"></i></div>精力：'+Math.round(a.energy)+' / 100<div class="bar"><i style="width:'+a.energy+'%"></i></div>社交需求：'+Math.round(a.social)+' / 100<div class="bar"><i style="width:'+a.social+'%"></i></div>关系值：'+a.relation+'（'+(a.relation>=8?'熟悉':a.relation>=3?'认识':a.relation<=-3?'关系紧张':'刚认识')+'）<br>熟人关系：'+socialLinksLabel(a)+'<br>最近记忆：'+(a.memory.slice(-2).map(m=>escapeHTML(typeof m==='string'?m:m.time+' '+m.text)).join('；')||'暂无记录')+'<div style="margin-top:8px"><button id="detailTalk">走近并交谈</button></div>';$('detailTalk').onclick=()=>beginTalk(a)}
 function render(){ $('clock').textContent=time();$('day').textContent='第 '+day+' 天';$('state').textContent=running?'运行中':'已暂停';renderList();renderDetail();draw()}
+const rkTeenSprite=new Image();let rkTeenSpriteReady=false;
+rkTeenSprite.onload=()=>{rkTeenSpriteReady=true;render()};
+rkTeenSprite.onerror=()=>{rkTeenSpriteReady=false;render()};
+rkTeenSprite.src='https://grab3d.com/m/2d/character-sprites/walk/teen-walk-se.webp';
 function draw(){
  ctx.clearRect(0,0,768,544);
  const round=(x,y,w,h,r,fill,stroke)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}};
@@ -410,6 +414,19 @@ function draw(){
  // Draw residents as small illustrated people with shadows, hair, clothing and name tags.
  function person(a,isPlayer=false){
   const x=a.x*T,y=a.y*T;
+  const moving=!!(a.path&&a.pathIndex<a.path.length);
+  if(!isPlayer&&a.id===2&&rkTeenSpriteReady){
+   const p=moving?a.path[a.pathIndex]:null;
+   const angle=p?Math.atan2(p.y-a.y,p.x-a.x):Math.PI/4;
+   ctx.save();ctx.translate(x,y);
+   ctx.fillStyle='#17251e55';ctx.beginPath();ctx.ellipse(0,9,11,4,0,0,Math.PI*2);ctx.fill();
+   ctx.translate(0,-12);ctx.rotate(angle-Math.PI/4);
+   ctx.drawImage(rkTeenSprite,-19,-37,38,50);
+   ctx.restore();
+   if(selected===a.id){ctx.save();ctx.strokeStyle='#f4d88a';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(x,y-10,14,25,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
+   if(dist(a,player)<4.2){ctx.save();ctx.font='600 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#1c302ddd';ctx.fillRect(x-29,y-55,58,13);ctx.fillStyle='#fff7e7';ctx.fillText('Ethan · SPRITE',x,y-45);ctx.restore()}
+   return;
+  }
   const looks=[
    {skin:'#e8b894',hair:'#4b3028',shirt:'#b96852',pants:'#394653',hairStyle:'wave',item:'apron'},
    {skin:'#dca77f',hair:'#4a3329',shirt:'#5f8ca6',pants:'#39465a',hairStyle:'short',item:'backpack'},
@@ -425,7 +442,6 @@ function draw(){
    {skin:'#d7a17c',hair:'#47352c',shirt:'#728b79',pants:'#454c54',hairStyle:'short',item:'toolbelt'}
   ];
   const look=isPlayer?{skin:'#e5b18d',hair:'#392d29',shirt:'#477f9b',pants:'#394653',hairStyle:'short',item:'player'}:looks[(a.id-1+looks.length)%looks.length];
-  const moving=!!(a.path&&a.pathIndex<a.path.length);
   const phase=worldSeconds*9+(isPlayer?0:a.id*.9);
   const bob=moving?Math.abs(Math.sin(phase))*1.35:Math.sin(phase*.55)*.45;
   const stride=moving?Math.sin(phase)*2.2:Math.sin(phase*.7)*.35;
