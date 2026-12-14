@@ -23,6 +23,19 @@ for (let y = 0; y < grid; y++) for (let x = 0; x < grid - 1; x++) {
 for (let x = 0; x < grid; x++) for (let y = 0; y < grid - 1; y++) {
   elements.push({ type: "way", id: wayId++, nodes: [1 + y * grid + x, 1 + (y + 1) * grid + x], tags: { highway: "residential" } });
 }
+elements.push(
+  { type: "node", id: 50001, lat: 41.61, lon: -93.67 },
+  { type: "node", id: 50002, lat: 41.611, lon: -93.67 },
+  { type: "node", id: 50003, lat: 41.612, lon: -93.67 },
+  { type: "node", id: 50004, lat: 41.613, lon: -93.67 },
+  { type: "node", id: 50005, lat: 41.614, lon: -93.67 },
+  { type: "node", id: 50006, lat: 41.615, lon: -93.67 },
+);
+elements.push(
+  { type: "way", id: 60001, nodes: [50001, 50002], tags: { highway: "primary", sidewalk: "no" } },
+  { type: "way", id: 60002, nodes: [50003, 50004], tags: { highway: "primary", foot: "yes" } },
+  { type: "way", id: 60003, nodes: [50005, 50006], tags: { highway: "footway", foot: "private" } },
+);
 let poiId = 20000;
 const poi = (x, y, tags) => node(poiId++, x, y, tags);
 for (let i = 0; i < 24; i++) poi(i % 10, Math.floor(i / 10) + 1, { building: "house" });
@@ -71,6 +84,9 @@ assert.ok(vm.runInContext("households.every(h => h.members.every(id => agents.fi
 assert.ok(vm.runInContext("agents.every(a => a.householdId && a.needs && a.traits && a.relationships)", context), "agents have household, needs, traits and relationships");
 assert.ok(vm.runInContext("agents.every(a => Object.values(a.needs).every(v => Number.isFinite(v) && v >= 0 && v <= 100))", context), "agent needs remain within valid ranges");
 assert.ok(vm.runInContext("roadCount", context) >= 100, "road graph has enough nodes");
+assert.equal(vm.runInContext("graph.has(50001)", context), false, "major road without sidewalk is excluded");
+assert.equal(vm.runInContext("graph.has(50003)", context), true, "major road with explicit pedestrian access is included");
+assert.equal(vm.runInContext("graph.has(50005)", context), false, "private footway is excluded");
 assert.ok(vm.runInContext('pois.filter(p => p.kind === "home").length', context) >= 20, "residential buildings discovered");
 assert.ok(vm.runInContext('pois.filter(p => p.kind === "work").length', context) >= 10, "workplaces discovered");
 assert.ok(vm.runInContext('agents.every(a => nodeById.has(a.home))', context), "every agent home is on the road graph");
