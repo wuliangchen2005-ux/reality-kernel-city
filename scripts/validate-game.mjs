@@ -29,7 +29,7 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*0\.8/i, "Expected current prototype marker build 0.7 was not found.");
+requireMatch(/build\s*0\.9/i, "Expected current prototype marker build 0.7 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
@@ -45,6 +45,10 @@ requireMatch(/function drawStoreInterior\(\)/, "Store interior renderer is missi
 requireMatch(/id="homeInterior"/, "Illustrated home interior is missing.");
 requireMatch(/function drawHomeInterior\(\)/, "Home interior renderer is missing.");
 requireMatch(/function sleepInBed\(\)/, "Explicit sleep interaction is missing.");
+requireMatch(/function sitAtBench\(/, "Physical bench sitting action is missing.");
+requireMatch(/function standUp\(/, "Standing up from the bench is missing.");
+requireMatch(/poseStatus/, "Player posture status is missing.");
+requireMatch(/a\.pose===\x27sitting\x27/, "Seated player sprite is missing.");
 requireMatch(/advanceWorldMinutes\(420\)/, "Seven-hour sleep must advance the world simulation.");
 requireMatch(/arrival===openHome\?\x27rk:home\x27/, "Home arrival must route into the home interior.");
 requireMatch(/target===\x27rk:home\x27\)openHome\(\)/, "Home arrival callback is missing.");
