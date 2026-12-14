@@ -17,12 +17,16 @@ try {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.addInitScript(() => {
+    Math.random = () => 0;
     if (localStorage.getItem("rk_smalltown_v03")) return;
     localStorage.setItem("rk_smalltown_v03", JSON.stringify({
       minutes: 480,
       day: 1,
       player: { x: 18.5, y: 10.5, cash: 35, hunger: 40, energy: 70, inventory: { sandwich: 0, coffee: 0, water: 0 } },
-      agents: [],
+      agents: [
+        { id: 2, x: 12, y: 9, social: 100, lastSocial: -99 },
+        { id: 3, x: 12.5, y: 9, social: 100, lastSocial: -99, socialLinks: { 2: 4 } }
+      ],
       events: [],
       lifeTasks: { bought: false, ate: false, talked: false, park: false, rewarded: false }
     }));
@@ -31,6 +35,8 @@ try {
   assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
   assert.equal(await page.locator("#population").textContent(), "12", "town should contain twelve autonomous residents");
   for (const resident of ["Ava", "Ben", "Zoe", "Oliver"]) assert.ok((await page.locator("#npcList").textContent()).includes(resident), `${resident} should appear in the resident roster`);
+  await page.waitForFunction(() => document.querySelector("#events").textContent.includes("偶遇并聊了几句"), null, { timeout: 5000 });
+  assert.match(await page.locator("#npcDetail").textContent(), /Ethan（熟悉）/, "resident detail should show a persisted relationship with another resident");
   assert.equal(await page.locator("#game").isVisible(), true, "town canvas should render");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "mobile page should not overflow horizontally");
   await page.locator("#pause").click();
