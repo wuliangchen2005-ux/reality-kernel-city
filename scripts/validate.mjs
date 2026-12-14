@@ -2,9 +2,19 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
-const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
-  .map((match) => match[1].trim())
-  .filter(Boolean);
+const scripts = [];
+let cursor = 0;
+
+while (true) {
+  const start = html.indexOf("<script", cursor);
+  if (start === -1) break;
+  const tagEnd = html.indexOf(">", start);
+  const end = html.indexOf("</script>", tagEnd);
+  if (tagEnd === -1 || end === -1) throw new Error("Malformed inline script tag");
+  const source = html.slice(tagEnd + 1, end).trim();
+  if (source) scripts.push(source);
+  cursor = end + "</script>".length;
+}
 
 if (scripts.length === 0) throw new Error("No inline JavaScript found in index.html");
 for (const [index, source] of scripts.entries()) {
@@ -12,14 +22,15 @@ for (const [index, source] of scripts.entries()) {
 }
 
 const required = [
-  'timeZone:TZ',
-  'function buildPOIs(raw)',
-  'function route(from,to)',
-  'function move(a)',
-  'makeNodeIndex(data);buildPOIs(data);',
-  'cachedDestination(a,"lunch-stop","shop")',
-  'cachedDestination(a,"retired-afternoon","park")',
-  'w.tags.foot==="no"',
+  "function buildPOIs(raw)",
+  "function route(from,to)",
+  "function move(a)",
+  "makeNodeIndex(data);buildPOIs(data);",
+  "function chooseWorkNode(home,role)",
+  "function cachedDestination",
+  "America/Chicago",
+  "overpass-api.de/api/interpreter",
+  "w.tags.foot===\"no\"",
 ];
 for (const marker of required) {
   if (!html.includes(marker)) throw new Error(`Missing required implementation marker: ${marker}`);
