@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 18% 0%,#263c3a 0%,#111d24 46%,#0b141b 100%);color:#e8edf2;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}header{padding:11px 14px;background:linear-gradient(110deg,#152b2b,#1b2a34 55%,#2b3029);border-bottom:1px solid #40554d;box-shadow:0 8px 28px #0004;display:flex;justify-content:space-between;align-items:center;gap:8px}header b{letter-spacing:.5px}header small{color:#9eafba}.tag{display:inline-block;border-radius:5px;padding:3px 7px;background:#293e49;color:#c6dfd1;font-size:11px}main{max-width:1160px;margin:auto;padding:10px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:10px}.panel{background:linear-gradient(145deg,#1d3038,#17262f);border:1px solid #38504f;border-radius:13px;padding:12px;margin-bottom:10px;box-shadow:0 8px 22px #0002}.scene{background:#223a34;border-radius:13px;overflow:hidden;border:1px solid #597067;box-shadow:0 14px 34px #0005}canvas{display:block;width:100%;height:auto;image-rendering:auto;touch-action:none}.hud{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}.clock{font-size:20px;font-weight:750}.muted{color:#9eafba;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.stat{background:#12202a;border-radius:7px;padding:7px}.stat b{font-size:17px;display:block}.stat span{font-size:11px;color:#9eafba}.controls{display:flex;justify-content:space-between;align-items:center;gap:12px}.dpad{display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:38px 38px 38px;gap:3px}.dpad button{padding:0;font-size:17px}.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}.dpad .hint{grid-column:2;grid-row:3;font-size:9px;background:#253743}button{border:1px solid #648c72;border-radius:9px;background:linear-gradient(180deg,#527e63,#365c49);color:white;padding:10px 12px;font-weight:650;touch-action:manipulation}button.secondary{background:linear-gradient(180deg,#405765,#2d414c)}button:active{filter:brightness(1.25)}button:disabled{opacity:.45}.actions{display:flex;flex-wrap:wrap;gap:6px}.actions button{flex:1}.inputrow{display:flex;gap:6px}.inputrow input{min-width:0;flex:1;background:#101c25;color:#fff;border:1px solid #405461;border-radius:7px;padding:11px;font-size:14px}.inputrow button{white-space:nowrap}.notice{min-height:36px;line-height:1.5;color:#d9e7dc}.npcrow,.event{padding:7px 2px;border-bottom:1px solid #30414d}.npcrow{cursor:pointer}.npcrow.active{background:#243a43;border-radius:5px;padding-left:6px}.npcrow b{color:#b4e1bb}.npcrow small{display:block;color:#9eafba}.npcdetail{font-size:12px;line-height:1.65;color:#c7d2d9}.bar{height:5px;background:#344650;border-radius:9px;overflow:hidden;margin:3px 0 6px}.bar i{display:block;height:100%;background:#9acb9b}.log{max-height:190px;overflow:auto;font-size:12px}.event{line-height:1.5}.footer{padding:4px 2px 12px;color:#91a3ae;font-size:11px}.chatbox{background:#12202a;border-radius:7px;padding:8px;margin-top:8px}.chatline{font-size:12px;line-height:1.55;margin:4px 0}.chatline strong{color:#a9dfb1}.topicrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.topicrow button{font-size:11px;padding:6px 8px;background:#354956}.side{min-width:0}@media(max-width:760px){main{display:block;padding:7px}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px}.side .panel{margin:0}.side .wide{grid-column:1/-1}.clock{font-size:18px}.controls{padding-bottom:3px}}
 
-.life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden]{display:none}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
+.life-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}.life-stat{background:#12202a;border-radius:7px;padding:8px}.life-stat b{display:block;font-size:17px}.life-stat small{color:#9eafba}.life-actions{display:flex;flex-wrap:wrap;gap:6px}.life-actions button{flex:1;min-width:110px}.life-bar{height:6px;background:#344650;border-radius:8px;overflow:hidden;margin-top:5px}.life-bar i{display:block;height:100%;background:#9acb9b}.store-sheet[hidden],.home-sheet[hidden]{display:none}.home-sheet{position:fixed;z-index:21;inset:0;background:#071018e8;display:grid;place-items:center;padding:18px}.home-card{width:min(440px,100%);background:#202d32;border:1px solid #65766c;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.home-card canvas{width:100%;height:auto;border-radius:9px;border:1px solid #66796b;margin:12px 0;background:#b6a58b}.store-sheet{position:fixed;z-index:20;inset:0;background:#071018dd;display:grid;place-items:center;padding:18px}.store-card{width:min(440px,100%);background:#1a2934;border:1px solid #526673;border-radius:12px;padding:16px;box-shadow:0 16px 60px #0009}.store-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #30414d}.store-item small{display:block;color:#9eafba}.taskline{font-size:12px;padding:5px 0;color:#c8d7d0}.taskline.done{color:#9bd7a3;text-decoration:line-through}@media(max-width:500px){.life-grid{grid-template-columns:repeat(3,1fr)}.life-actions button{min-width:calc(50% - 6px)}}
 </style></head><body>
 <header><div><b>REALITY KERNEL · SMALL TOWN</b><br><small>生活模拟原型 · build 0.7</small></div><span class="tag">SMALL TOWN · LIVING WORLD · 0.7</span></header>
 <main><section>
@@ -38,6 +38,7 @@
   <div class="muted" style="margin-top:12px">商品购买会扣除现金并进入背包。离开商店后才能继续自由行动。</div>
  </div>
 </div>
+<div class="home-sheet" id="homeSheet" hidden><div class="home-card"><div class="hud"><div><b>Maple House · 住宅</b><div class="muted">一间普通的小镇住宅</div></div><button class="secondary" id="closeHome">离开</button></div><canvas id="homeInterior" width="440" height="210" aria-label="住宅室内场景"></canvas><div class="muted" id="homeStatus">你回到了家。可以休息，也可以重新出门。</div><div class="life-actions" style="margin-top:10px"><button id="sleepInBed">睡 7 小时</button></div></div></div>
 </section><aside class="side"><div class="panel"><b>附近的人</b><div class="muted">选择居民查看当前状态</div><div id="npcList"></div></div><div class="panel"><b>选中居民</b><div id="npcDetail" class="npcdetail">点击地图上的居民或右侧名单。</div></div><div class="panel wide"><b>世界事件记录</b><div id="events" class="log"></div></div><div class="footer wide">Playable Alpha：可自由移动、访问便利店和公园、购买与使用物品、管理饥饿和精力、完成每日生活目标，并与独立行动的居民交谈。居民对话仍由本地规则生成；完整室内空间、复杂语言理解和深层社会关系仍在开发。</div></aside></main>
 <script>
 (()=>{'use strict';
@@ -354,7 +355,7 @@ function advanceWorldMinutes(amount){
   agents.forEach(a=>updateAgent(a,1,1/.22));
  }
 }
-let storeOpen=false;
+let storeOpen=false,homeOpen=false;
 function nearPlace(p,r=2.6){return dist(player,p)<=r}
 function inventoryLabel(){const n=player.inventory;const items=[];if(n.sandwich)items.push('三明治 ×'+n.sandwich);if(n.coffee)items.push('咖啡 ×'+n.coffee);if(n.water)items.push('瓶装水 ×'+n.water);return items.length?items.join('、'):'空'}
 function playerMood(){return player.hunger>85?'饥饿':player.energy<18?'疲惫':player.hunger>65?'需要进食':player.energy<38?'有些困倦':'状态良好'}
@@ -441,12 +442,39 @@ function restAtPark(){
  advanceWorldMinutes(18);player.energy=clamp(player.energy+22,0,100);
  say('你在公园长椅上坐了一会儿。精力恢复 22，时间推进 18 分钟。');log('玩家在公园休息了 18 分钟。');updateLifeUI();save();
 }
+function drawHomeInterior(){
+ const c=$('homeInterior');if(!c)return;const x=c.getContext('2d');
+ x.clearRect(0,0,c.width,c.height);
+ const wall=x.createLinearGradient(0,0,0,132);wall.addColorStop(0,'#e4d8c0');wall.addColorStop(1,'#c6b596');x.fillStyle=wall;x.fillRect(0,0,440,132);
+ x.fillStyle='#8a7157';x.fillRect(0,132,440,78);
+ for(let y=140;y<210;y+=14){x.strokeStyle='#6e5948';x.beginPath();x.moveTo(0,y);x.lineTo(440,y);x.stroke()}
+ x.fillStyle='#557b7b';x.fillRect(25,22,100,76);x.fillStyle='#b9d4d0';x.fillRect(31,28,88,64);
+ x.strokeStyle='#f1e4c8';x.lineWidth=5;x.beginPath();x.moveTo(75,28);x.lineTo(75,92);x.moveTo(31,60);x.lineTo(119,60);x.stroke();
+ x.fillStyle='#a88c69';x.fillRect(22,119,396,8);
+ x.fillStyle='#657c72';x.fillRect(25,145,120,42);x.fillStyle='#8fa394';x.fillRect(31,139,108,22);x.fillStyle='#d8c7a6';x.fillRect(47,145,28,16);
+ x.fillStyle='#6c4e3a';x.fillRect(166,157,45,8);x.fillRect(183,165,8,27);x.fillStyle='#d2b67e';x.fillRect(172,148,32,9);
+ x.fillStyle='#59483d';x.fillRect(267,108,151,84);x.fillStyle='#e7e0cf';x.fillRect(275,114,135,70);
+ x.fillStyle='#78918b';x.fillRect(275,139,135,45);x.fillStyle='#d8d1bf';x.fillRect(281,118,42,22);
+ x.fillStyle='#6c4f3d';x.fillRect(263,105,8,91);x.fillRect(414,105,8,91);
+ x.fillStyle='#74583f';x.fillRect(222,91,5,45);x.fillStyle='#f1d49b';x.beginPath();x.moveTo(207,92);x.lineTo(242,92);x.lineTo(235,71);x.lineTo(214,71);x.closePath();x.fill();
+ x.fillStyle='#5a4636';x.font='bold 11px system-ui';x.fillText('HOME · LIVING ROOM & BEDROOM',18,201);
+}
+function openHome(){
+ if(!nearPlace(places.homeA,2.8)){goToPlace(places.homeA,openHome);return}
+ homeOpen=true;$('homeSheet').hidden=false;drawHomeInterior();
+ $('homeStatus').textContent='你回到了家。室内安静，床铺已经整理好。';
+ say('你进入了住宅。可以在这里睡觉，或离开继续活动。');log('玩家进入 Maple House。');
+}
+function closeHome(){homeOpen=false;$('homeSheet').hidden=true;say('你离开住宅，回到街道上。')}
 function sleepAtHome(){
- const home=places.homeA;
- if(!nearPlace(home,2.8)){goToPlace(home,sleepAtHome);return}
- if(player.energy>82){say('你现在还不太困，暂时没有必要睡觉。');return}
+ if(!nearPlace(places.homeA,2.8)){goToPlace(places.homeA,openHome);return}
+ openHome();
+}
+function sleepInBed(){
+ if(player.energy>82){$('homeStatus').textContent='你现在精力还比较充足，暂时不太困。';say('你现在还不太困，暂时没有必要睡觉。');return}
  advanceWorldMinutes(420);player.energy=100;
- say('你回家睡了 7 小时。世界继续运行，精力恢复。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
+ $('homeStatus').textContent='你睡了 7 小时。窗外的光线和镇上居民的日程都发生了变化。';
+ say('你在家睡了 7 小时。世界逐分钟继续运行，精力恢复到 100。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
 }
 function handleLifeCommand(s){
  if(/背包|库存|我有什么/.test(s)){say('你的现金：$'+Math.floor(player.cash)+'。背包：'+inventoryLabel()+'。');return true}
@@ -462,7 +490,7 @@ function handleLifeCommand(s){
  return false;
 }
 $('goStore').onclick=openStore;$('goPark').onclick=()=>goToPlace(places.park,markParkVisit);
-$('restPark').onclick=restAtPark;$('sleepHome').onclick=sleepAtHome;
+$('restPark').onclick=restAtPark;$('sleepHome').onclick=sleepAtHome;$('closeHome').onclick=closeHome;$('sleepInBed').onclick=sleepInBed;
 $('eatFood').onclick=()=>eatItem(player.inventory.sandwich?'sandwich':'water');
 $('drinkCoffee').onclick=drinkCoffee;$('closeStore').onclick=closeStore;
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyItem(b.dataset.buy));
