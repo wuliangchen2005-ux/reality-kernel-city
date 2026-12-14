@@ -70,8 +70,9 @@ async function loadRoads(){
  render();map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:[8,8]});
 }
 function nearestNode(lat,lon){let best=null,bd=Infinity;for(const id of graph.keys()){const p=nodeById.get(id);if(!p)continue;const d=distance({lat,lon},p);if(d<bd){bd=d;best=id}}return best}
-let nodeById=new Map();
-function rebuildNodeIndex(){nodeById.clear();for(const [id,edges] of graph){if(edges.length){} } }
+let nodeById=new Map(),componentByNode=new Map();
+function rebuildNodeIndex(){nodeById.clear();for(const [id,edges] of graph){if(edges.length){} }}
+function buildComponents(){componentByNode.clear();let component=0;for(const id of graph.keys()){if(componentByNode.has(id))continue;component++;const stack=[id];componentByNode.set(id,component);while(stack.length){const cur=stack.pop();for(const e of graph.get(cur)||[]){if(!componentByNode.has(e.id)){componentByNode.set(e.id,component);stack.push(e.id)}}}}}
 function makeNodeIndex(raw){nodeById.clear();raw.elements.filter(e=>e.type==="node").forEach(n=>{if(graph.has(n.id))nodeById.set(n.id,{id:n.id,lat:n.lat,lon:n.lon})})}
 class Heap{constructor(){this.a=[]}push(x){let a=this.a;a.push(x);let i=a.length-1;while(i){let p=(i-1)>>1;if(a[p].d<=x.d)break;a[i]=a[p];i=p}a[i]=x}pop(){let a=this.a;if(!a.length)return null;const top=a[0],last=a.pop();if(a.length){let i=0;while(true){let l=i*2+1,r=l+1;if(l>=a.length)break;let c=r<a.length&&a[r].d<a[l].d?r:l;if(a[c].d>=last.d)break;a[i]=a[c];i=c}a[i]=last}return top}get size(){return this.a.length}}
 function route(from,to){if(!from||!to||!graph.has(from)||!graph.has(to))return null;if(from===to)return[from];const heap=new Heap(),dist=new Map([[from,0]]),prev=new Map();heap.push({id:from,d:0});let found=false,vis=0;
@@ -81,15 +82,15 @@ function route(from,to){if(!from||!to||!graph.has(from)||!graph.has(to))return n
 let seed=917361;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const first=["Alex","Jordan","Taylor","Morgan","Casey","Riley","Cameron","Jamie","Drew","Avery","Sam","Robin","Quinn","Parker","Racy","Blake","Hayden","Skyler","Logan","Charlie","Elliot","Maya","Noah","Zoe","Ethan","Nora","Miles","Ivy","Lucas","Aria","Owen","Lena"];
 const jobs=["Office worker","Retail employee","Student","Remote worker","Retired","Healthcare worker","Restaurant worker","Tradesperson"];
-function chooseNode(exclude){const ids=[...nodeById.keys()];for(let k=0;k<40;k++){const id=ids[Math.floor(rnd()*ids.length)];if(id!==exclude)return id}return ids[Math.floor(rnd()*ids.length)]}
+function chooseNode(exclude,component){const ids=[...nodeById.keys()].filter(id=>!component||componentByNode.get(id)===component);for(let k=0;k<40;k++){const id=ids[Math.floor(rnd()*ids.length)];if(id!==exclude)return id}return ids[Math.floor(rnd()*ids.length)]}
 function createAgents(){
- makeNodeIndex(window.__roadResponse);if(!nodeById.size){status("道路节点索引为空，无法创建 NPC。","bad");return}
- agents=first.map((name,i)=>{const role=jobs[i%jobs.length],home=chooseNode(),work=chooseNode(home),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
+ makeNodeIndex(window.__roadResponse);buildComponents();if(!nodeById.size){status("道路节点索引为空，无法创建 NPC。","bad");return}
+ agents=first.map((name,i)=>{const role=jobs[i%jobs.length],home=chooseNode(),work=chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
   return{id:"NPC-"+String(i+1).padStart(3,"0"),name,role,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}})
  agents.forEach(a=>{const p=nodeById.get(a.home);a.marker=L.circleMarker([p.lat,p.lon],{radius:6,color:a.color,fillColor:a.color,fillOpacity:.95,weight:1}).addTo(agentLayer);a.marker.on("click",()=>{selected=a;renderDetails()})});
  document.getElementById("population").textContent=agents.length;document.getElementById("count").textContent=agents.length+" agents";log(agents.length+" independent agents initialized");
 }
-function randomDestination(a,kind){const base=nodeById.get(a.home),ids=[...nodeById.keys()];let best=null,bestScore=Infinity;for(let i=0;i<70;i++){const id=ids[Math.floor(rnd()*ids.length)],p=nodeById.get(id),d=distance(base,p);if(d<100||d>1450)continue;let score=Math.abs(d-(kind==="park"?750:kind==="shop"?420:600))+rnd()*300;if(score<bestScore){best=id;bestScore=score}}return best||a.home}
+function randomDestination(a,kind){const base=nodeById.get(a.home),component=componentByNode.get(a.home),ids=[...nodeById.keys()].filter(id=>componentByNode.get(id)===component);let best=null,bestScore=Infinity;for(let i=0;i<70;i++){const id=ids[Math.floor(rnd()*ids.length)],p=nodeById.get(id),d=distance(base,p);if(d<100||d>1450)continue;let score=Math.abs(d-(kind==="park"?750:kind==="shop"?420:600))+rnd()*300;if(score<bestScore){best=id;bestScore=score}}return best||a.home}
 function cachedDestination(a,key,kind){if(!a.destCache)a.destCache={};if(!a.destCache[key])a.destCache[key]=randomDestination(a,kind);return a.destCache[key]}
 function planFor(a,m){
  const t=(m+a.offset+1440)%1440;
