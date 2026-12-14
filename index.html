@@ -97,8 +97,8 @@ function createAgents(){
  agents=first.map((name,i)=>{
   const id="NPC-"+String(i+1).padStart(3,"0"),role=jobs[i%jobs.length],family=householdFor.get(id),household=family.household,home=household.home,work=chooseWorkNode(home,role)||chooseNode(home,componentByNode.get(home),home,300,1800)||chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
   const age=role==="Retired"?67+Math.floor(rnd()*13):role==="Student"?18+Math.floor(rnd()*7):24+Math.floor(rnd()*35);
-  const familyRole=family.index===0?"Householder":family.index===1?"Partner":family.index===2?"Child / relative":"Household member";
-  return{id,name,role,age,familyRole,householdId:household.id,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),traits:{sociability:.2+rnd()*.8,orderliness:.2+rnd()*.8},needs:{hunger:20+rnd()*35,energy:15+rnd()*35,social:25+rnd()*45,hygiene:15+rnd()*35},money:35+Math.floor(rnd()*260),relationships:{},socialCooldowns:{},lastSocialAt:0,lastMealAt:0,marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}
+  const familyRole=family.index===0?"Household head":family.index===1?"Partner / relative":age<22?"Child / student":"Relative";
+  return{id,name,role,age,familyRole,householdId:household.id,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),traits:{sociability:.2+rnd()*.8,orderliness:.2+rnd()*.8},needs:{hunger:20+rnd()*35,energy:55+rnd()*35,social:25+rnd()*45,hygiene:15+rnd()*35},money:35+Math.floor(rnd()*260),relationships:{},socialCooldowns:{},lastSocialAt:0,lastMealAt:0,marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}
  });
  households.forEach(h=>{const members=h.members.map(id=>agents.find(a=>a.id===id)).filter(Boolean);members.forEach(a=>members.forEach(b=>{if(a!==b)a.relationships[b.id]=48}))});
  agents.forEach(a=>{const p=nodeById.get(a.home);a.marker=L.circleMarker([p.lat,p.lon],{radius:6,color:a.color,fillColor:a.color,fillOpacity:.95,weight:1}).addTo(agentLayer);a.marker.on("click",()=>{selected=a;renderDetails()})});
@@ -111,7 +111,8 @@ function planFor(a,m){
  const t=(m+a.offset+1440)%1440;
  if(a.activity==="Getting food"&&a.needs.hunger>35)return["Getting food","Food venue",cachedDestination(a,"urgent-food","food")];
  if(a.needs.hunger>88&&t>390&&t<1300){const food=cachedDestination(a,"urgent-food","food");if(food)return["Getting food","Food venue",food]}
- if(a.needs.energy>94&&t>600&&t<1320)return["Resting","Home",a.home];
+ if(a.activity==="Resting"&&a.needs.energy<45)return["Resting","Home",a.home];
+ if(a.needs.energy<12&&t>600&&t<1320)return["Resting","Home",a.home];
  if(a.needs.social>92&&t>600&&t<1260&&a.traits.sociability>.58)return["Seeking company","Social place",cachedDestination(a,"social-place",a.leisure>.55?"park":"shop")];
  if(t<365)return["Sleeping","Home",a.home];
  if(a.role==="Retired"){
@@ -149,13 +150,13 @@ function move(a){
  if(a.pathIndex>=a.path.length-1){a.moving=false;a.lat=nodeById.get(a.dest).lat;a.lon=nodeById.get(a.dest).lon;log(a.name+" arrived at "+a.destLabel)}
 }
 function updateNeeds(a,m){
- const asleep=m<365||a.activity==="Sleeping"||a.activity==="Resting",atHome=!a.moving&&a.dest===a.home;
+ const asleep=m<365||a.activity==="Sleeping",resting=a.activity==="Resting",atHome=!a.moving&&a.dest===a.home;
  a.needs.hunger=Math.min(100,a.needs.hunger+.055);
- a.needs.energy=Math.max(0,Math.min(100,a.needs.energy+(asleep?-.18:.065)));
+ a.needs.energy=Math.max(0,Math.min(100,a.needs.energy+(asleep?.18:resting?.12:-.065)));
  a.needs.social=Math.min(100,a.needs.social+.022);
  a.needs.hygiene=Math.min(100,a.needs.hygiene+.018);
  if(!a.moving&&a.dest!==a.home&&(a.activity.includes("Lunch")||a.activity==="Getting food")&&a.needs.hunger>5){a.needs.hunger=Math.max(5,a.needs.hunger-1.15);a.lastMealAt=worldEpoch;a.money=Math.max(0,a.money-.025)}
- if(atHome&&a.needs.hygiene>75&&a.activity!=="Sleeping")a.needs.hygiene=Math.max(20,a.needs.hygiene-.18);
+ if(atHome&&a.needs.hygiene>75&&a.activity!=="Sleeping")a.needs.hygiene=Math.max(20,a.needs.hygiene-(.12+a.traits.orderliness*.12));
 }
 function processSocialInteractions(){
  let conversations=0;
