@@ -1,7 +1,7 @@
 {
   "name": "reality-kernel-small-town",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "test:browser": "node tests/playable-alpha-smoke.mjs"
