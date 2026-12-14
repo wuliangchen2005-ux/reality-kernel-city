@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<header><strong>REALITY KERNEL · LIVING CITY</strong><small>Des Moines, Iowa · V0.3 Experimental Preview · Road Network, Households & Autonomous Agents</small></header>
+<header><strong>REALITY KERNEL · LIVING CITY</strong><small>Des Moines, Iowa · V0.3 Experimental Preview · Overpass Error Handling & Safe Reload</small></header>
 <main>
 <section>
 <div class="panel">
@@ -46,14 +46,28 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 function distance(a,b){const R=6371000,rad=Math.PI/180,dy=(b.lat-a.lat)*rad,dx=(b.lon-a.lon)*rad,la=(a.lat+b.lat)*.5*rad;return Math.hypot(dy*R,dx*R*Math.cos(la))}
 function addEdge(a,b){if(!graph.has(a.id))graph.set(a.id,[]);if(!graph.has(b.id))graph.set(b.id,[]);const d=distance(a,b);graph.get(a.id).push({id:b.id,d});graph.get(b.id).push({id:a.id,d})}
 async function loadRoads(){
- stop();networkReady=false;graph.clear();pois=[];roadLayer.clearLayers();poiLayer.clearLayers();agentLayer.clearLayers();routeLayer.clearLayers();agents=[];selected=null;
+ stop();
  status("正在向 OpenStreetMap 请求 Des Moines 步行道路…");
  const box=[CENTER[0]-.014,CENTER[1]-.018,CENTER[0]+.014,CENTER[1]+.018];
  const q='[out:json][timeout:25];(way["highway"~"^(footway|path|pedestrian|steps|residential|living_street|service|unclassified|tertiary|secondary|primary)$"]('+box.join(",")+');node["leisure"~"^(park|garden|playground)$"]('+box.join(",")+');way["leisure"~"^(park|garden|playground)$"]('+box.join(",")+');node["shop"]('+box.join(",")+');way["shop"]('+box.join(",")+');node["amenity"~"^(cafe|restaurant|fast_food|library|community_centre|school|hospital|clinic|doctors|bank|post_office|university)$"]('+box.join(",")+');way["amenity"~"^(cafe|restaurant|fast_food|library|community_centre|school|hospital|clinic|doctors|bank|post_office|university)$"]('+box.join(",")+');node["office"]('+box.join(",")+');way["office"]('+box.join(",")+');node["building"~"^(commercial|industrial|retail|office|residential|apartments|house|detached|semidetached_house|terrace|dormitory)$"]('+box.join(",")+');way["building"~"^(commercial|industrial|retail|office|residential|apartments|house|detached|semidetached_house|terrace|dormitory)$"]('+box.join(",")+'););out body center;>;out skel qt;';
  const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
- let data=null,last="";
- for(const url of endpoints){try{const res=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain;charset=UTF-8"}});if(!res.ok)throw Error("HTTP "+res.status);data=await res.json();break}catch(e){last=e.message}}
- if(!data){status("道路数据加载失败："+last+"。可以稍后点击“重新加载道路”。模拟保持暂停。","bad");log("Road network load failed: "+last);return}
+ let data=null,last="",attempts=[];
+ for(const url of endpoints){
+  try{
+   const controller=typeof AbortController!=="undefined"?new AbortController():null;
+   const timeout=controller?setTimeout(()=>controller.abort(),45000):null;
+   let res;
+   try{res=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},signal:controller?controller.signal:undefined})}finally{if(timeout)clearTimeout(timeout)}
+   const body=await res.text();
+   if(!res.ok)throw Error("HTTP "+res.status+" · "+body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,220));
+   try{data=JSON.parse(body)}catch(parseError){throw Error("接口返回的不是 JSON："+body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,220))}
+   if(!data||!Array.isArray(data.elements))throw Error("JSON 响应缺少 elements 道路数据");
+   if(!data.elements.some(e=>e.type==="way"&&e.nodes))throw Error("接口返回成功，但没有找到道路数据");
+   break;
+  }catch(e){last=e.name==="AbortError"?"请求超时（45 秒）":e.message;attempts.push(url.split("/")[2]+"："+last)}
+ }
+ if(!data){const detail=attempts.join("；");status("道路数据加载失败："+last+"。已尝试两个 Overpass 服务器；原有模拟状态已保留。","bad");log("Road network load failed: "+detail);return}
+ graph.clear();pois=[];roadLayer.clearLayers();poiLayer.clearLayers();agentLayer.clearLayers();routeLayer.clearLayers();agents=[];selected=null;networkReady=false;
  const nodes=new Map();data.elements.filter(e=>e.type==="node").forEach(n=>nodes.set(n.id,{id:n.id,lat:n.lat,lon:n.lon}));
  let ways=0;
  data.elements.filter(e=>e.type==="way"&&e.nodes&&e.tags).forEach(w=>{
