@@ -235,6 +235,8 @@ canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.cl
 function advanceWorldMinutes(amount){
  for(let i=0;i<amount;i++){
   minutes+=1;
+  player.hunger=clamp(player.hunger+.07,0,100);
+  player.energy=clamp(player.energy-.035,0,100);
   if(minutes>=1440){minutes-=1440;day++;lifeTasks={bought:false,ate:false,talked:false,park:false,rewarded:false};log('新的一天开始了。今日生活目标已刷新。')}
   agents.forEach(a=>updateAgent(a,1,1/.22));
  }
@@ -299,16 +301,16 @@ function drinkCoffee(){
 function markParkVisit(){completeLifeTask('park');say('你来到公园。树荫下有长椅，几位居民偶尔会从这里经过。');log('玩家到达公园。');updateLifeUI()}
 function restAtPark(){
  if(!nearPlace(places.park,3)){goToPlace(places.park,restAtPark);return}
- player.energy=clamp(player.energy+22,0,100);player.hunger=clamp(player.hunger+2,0,100);advanceWorldMinutes(18);
+ completeLifeTask('park');
+ advanceWorldMinutes(18);player.energy=clamp(player.energy+22,0,100);
  say('你在公园长椅上坐了一会儿。精力恢复 22，时间推进 18 分钟。');log('玩家在公园休息了 18 分钟。');updateLifeUI();save();
 }
 function sleepAtHome(){
  const home=places.homeA;
  if(!nearPlace(home,2.8)){goToPlace(home,sleepAtHome);return}
  if(player.energy>82){say('你现在还不太困，暂时没有必要睡觉。');return}
- advanceWorldMinutes(420);player.energy=100;player.hunger=clamp(player.hunger+22,0,100);
- lifeTasks={bought:false,ate:false,talked:false,park:false,rewarded:false};
- say('你回家睡了一觉。时间推进 7 小时，精力恢复。新的一天开始了。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
+ advanceWorldMinutes(420);player.energy=100;
+ say('你回家睡了 7 小时。世界继续运行，精力恢复。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
 }
 function handleLifeCommand(s){
  if(/背包|库存|我有什么/.test(s)){say('你的现金：$'+Math.floor(player.cash)+'。背包：'+inventoryLabel()+'。');return true}
