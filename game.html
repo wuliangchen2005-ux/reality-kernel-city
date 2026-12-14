@@ -245,17 +245,37 @@ function draw(){
   let base=t==='road'?'#737c7a':t==='park'?'#6e966d':t==='path'?'#c2b99b':'#83a078';
   if(t==='house'||t==='shop')base='#87a078';
   ctx.fillStyle=base;ctx.fillRect(px,py,T,T);
+  const raw=Math.sin((x+17)*127.1+(y+31)*311.7)*43758.5453;
+  const noise=raw-Math.floor(raw);
   if(t==='grass'||t==='house'||t==='shop'||t==='park'){
-   const v=(Math.sin(x*12.9898+y*78.233)*43758.5453)%1;
-   ctx.fillStyle=v>0?'#ffffff0b':'#183b2410';
-   ctx.beginPath();ctx.arc(px+5+Math.abs(v)*22,py+6+Math.abs(v*7)*20,1.1,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=noise>.5?'#ffffff0b':'#183b2410';
+   ctx.beginPath();ctx.arc(px+4+noise*23,py+5+noise*19,1+noise*.45,0,Math.PI*2);ctx.fill();
+   // Tiny grass strokes and occasional wildflowers: fixed per tile, never flicker.
+   for(let tuft=0;tuft<2;tuft++){
+    const n=Math.abs(Math.sin((x+tuft*7)*51.7+(y+tuft*13)*19.3)*9182.17)%1;
+    if(n>(t==='park'?.28:.62)){
+     const gx=px+5+n*21,gy=py+6+((n*7.3)%1)*20;
+     ctx.strokeStyle=t==='park'?'#315f4677':'#426b4777';ctx.lineWidth=1;
+     ctx.beginPath();ctx.moveTo(gx,gy+2);ctx.lineTo(gx-1,gy-1);ctx.moveTo(gx,gy+2);ctx.lineTo(gx+1,gy-2);ctx.stroke();
+     if(n>.88){ctx.fillStyle=['#e6c47c','#d98e83','#f0dfb2'][Math.floor(n*100)%3];ctx.beginPath();ctx.arc(gx,gy-2,1.5,0,Math.PI*2);ctx.fill()}
+    }
+   }
   }
   if(t==='road'){
-   ctx.fillStyle='#9ba09a';ctx.fillRect(px,py+2,T-0,2);ctx.fillRect(px,py+T-4,T,2);
-   ctx.fillStyle='#66716f';ctx.fillRect(px,py+5,T,22);
+   ctx.fillStyle='#818b86';ctx.fillRect(px,py,T,T);
+   ctx.fillStyle='#697571';ctx.fillRect(px+2,py+4,T-4,T-8);
+   if(noise>.76){ctx.strokeStyle='#4d5a56';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px+noise*12,py+9);ctx.lineTo(px+noise*17,py+13);ctx.lineTo(px+noise*20,py+11);ctx.stroke()}
+   if(noise>.87){ctx.fillStyle='#a9aaa0';ctx.fillRect(px+noise*18,py+noise*12,2,1)}
   }
-  if(t==='path'){ctx.fillStyle='#d8cfb0';ctx.fillRect(px,py,T,T);ctx.fillStyle='#a99e80';ctx.fillRect(px+4,py+4,24,1)}
-  if(t==='park'){ctx.fillStyle='#79a477';ctx.beginPath();ctx.arc(px+16,py+16,13,0,Math.PI*2);ctx.fill()}
+  if(t==='path'){
+   ctx.fillStyle='#d8cfb0';ctx.fillRect(px,py,T,T);
+   ctx.fillStyle='#a99e80';ctx.fillRect(px+3+(noise*9),py+5+(noise*11),10,2);
+   ctx.fillStyle='#eee3c9';ctx.fillRect(px+18,py+19,7,3);
+  }
+  if(t==='park'){
+   ctx.fillStyle='#79a477';ctx.beginPath();ctx.arc(px+16,py+16,13,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#9fc184';ctx.beginPath();ctx.arc(px+12,py+12,5,0,Math.PI*2);ctx.fill();
+  }
  }
  // Main Street crosswalks and soft lane markings.
  ctx.save();ctx.strokeStyle='#e9e5cf99';ctx.lineWidth=2;ctx.setLineDash([9,11]);ctx.beginPath();ctx.moveTo(0,7*T+16);ctx.lineTo(768,7*T+16);ctx.stroke();ctx.setLineDash([]);ctx.restore();
