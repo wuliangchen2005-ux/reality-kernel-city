@@ -65,6 +65,10 @@ await new Promise((resolve) => setTimeout(resolve, 0));
 
 assert.equal(vm.runInContext("networkReady", context), true, "road network loads");
 assert.equal(vm.runInContext("agents.length", context), 32, "32 agents initialized");
+assert.equal(vm.runInContext("households.length", context), 12, "12 households initialized");
+assert.equal(vm.runInContext("households.reduce((n,h)=>n+h.members.length,0)", context), 32, "all agents belong to a household");
+assert.ok(vm.runInContext("agents.every(a => a.householdId && a.needs && a.traits && a.relationships)", context), "agents have household, needs, traits and relationships");
+assert.ok(vm.runInContext("agents.every(a => Object.values(a.needs).every(v => Number.isFinite(v) && v >= 0 && v <= 100))", context), "agent needs remain within valid ranges");
 assert.ok(vm.runInContext("roadCount", context) >= 100, "road graph has enough nodes");
 assert.ok(vm.runInContext('pois.filter(p => p.kind === "home").length', context) >= 20, "residential buildings discovered");
 assert.ok(vm.runInContext('pois.filter(p => p.kind === "work").length', context) >= 10, "workplaces discovered");
@@ -73,4 +77,6 @@ assert.ok(vm.runInContext('agents.every(a => nodeById.has(a.work))', context), "
 assert.ok(vm.runInContext('route(agents[0].home, agents[0].work)?.length > 1', context), "shortest path connects home and workplace");
 vm.runInContext("tick()", context);
 assert.ok(vm.runInContext("worldEpoch > Date.parse('2026-12-14T08:00:00-06:00')", context), "simulation clock advances");
+vm.runInContext("agents.forEach(a => { a.moving=false; a.lat=nodeById.get(a.home).lat; a.lon=nodeById.get(a.home).lon; a.needs.social=100; a.traits.sociability=1; a.lastSocialAt=0; a.socialCooldowns={}; }); seed=1; processSocialInteractions()", context);
+assert.ok(vm.runInContext("agents.some(a => Object.values(a.relationships).some(v => v > 48))", context), "social encounters can improve relationships");
 console.log("PASS: mock city loaded, 32 agents initialized, homes/workplaces snapped to roads, routing and clock tick verified.");
