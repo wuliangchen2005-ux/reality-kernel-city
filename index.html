@@ -58,6 +58,7 @@ async function loadRoads(){
  let ways=0;
  data.elements.filter(e=>e.type==="way"&&e.nodes&&e.tags).forEach(w=>{
   if(w.tags.foot==="no"||w.tags.foot==="private"||w.tags.access==="private"||w.tags.access==="no")return;
+  const hw=w.tags.highway;if((hw==="primary"||hw==="secondary")&&w.tags.foot!=="yes"&&w.tags.foot!=="designated"&&!w.tags.sidewalk)return;
   const pts=w.nodes.map(id=>nodes.get(id)).filter(Boolean);if(pts.length<2)return;
   ways++;
   for(let i=1;i<pts.length;i++)addEdge(pts[i-1],pts[i]);
@@ -82,10 +83,10 @@ function route(from,to){if(!from||!to||!graph.has(from)||!graph.has(to))return n
 let seed=917361;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 const first=["Alex","Jordan","Taylor","Morgan","Casey","Riley","Cameron","Jamie","Drew","Avery","Sam","Robin","Quinn","Parker","Racy","Blake","Hayden","Skyler","Logan","Charlie","Elliot","Maya","Noah","Zoe","Ethan","Nora","Miles","Ivy","Lucas","Aria","Owen","Lena"];
 const jobs=["Office worker","Retail employee","Student","Remote worker","Retired","Healthcare worker","Restaurant worker","Tradesperson"];
-function chooseNode(exclude,component){const ids=[...nodeById.keys()].filter(id=>!component||componentByNode.get(id)===component);for(let k=0;k<40;k++){const id=ids[Math.floor(rnd()*ids.length)];if(id!==exclude)return id}return ids[Math.floor(rnd()*ids.length)]}
+function chooseNode(exclude,component,origin,minDistance=0,maxDistance=Infinity){const ids=[...nodeById.keys()].filter(id=>(!component||componentByNode.get(id)===component)&&id!==exclude);if(!ids.length)return null;let pool=ids;if(origin){const p=nodeById.get(origin);if(p){const ranged=ids.filter(id=>{const q=nodeById.get(id),d=distance(p,q);return d>=minDistance&&d<=maxDistance});if(ranged.length)pool=ranged}}return pool[Math.floor(rnd()*pool.length)]}
 function createAgents(){
  makeNodeIndex(window.__roadResponse);buildComponents();if(!nodeById.size){status("道路节点索引为空，无法创建 NPC。","bad");return}
- agents=first.map((name,i)=>{const role=jobs[i%jobs.length],home=chooseNode(),work=chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
+ agents=first.map((name,i)=>{const role=jobs[i%jobs.length],home=chooseNode(),work=chooseNode(home,componentByNode.get(home),home,300,1800)||chooseNode(home,componentByNode.get(home)),speed=42+rnd()*35,offset=Math.floor(rnd()*75)-35;
   return{id:"NPC-"+String(i+1).padStart(3,"0"),name,role,home,work,lat:nodeById.get(home).lat,lon:nodeById.get(home).lon,dest:home,destLabel:"Home",activity:"At home",path:[home],pathIndex:0,edgeProgress:0,moving:false,speed,offset,lunch:660+Math.floor(rnd()*100),endWork:970+Math.floor(rnd()*100),leisure:rnd(),marker:null,color:i%5===0?"#f59e0b":"#4ade80",lastPlan:"",blocked:false}})
  agents.forEach(a=>{const p=nodeById.get(a.home);a.marker=L.circleMarker([p.lat,p.lon],{radius:6,color:a.color,fillColor:a.color,fillOpacity:.95,weight:1}).addTo(agentLayer);a.marker.on("click",()=>{selected=a;renderDetails()})});
  document.getElementById("population").textContent=agents.length;document.getElementById("count").textContent=agents.length+" agents";log(agents.length+" independent agents initialized");
