@@ -1,1 +1,267 @@
 
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reality Kernel — City Prototype</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#e8eef2;font-family:Arial,sans-serif}
+header{padding:16px;background:#172631;border-bottom:1px solid #344653}
+h1{font-size:21px;margin:0 0 5px}
+.sub{font-size:12px;color:#a9bac5}
+main{padding:12px;max-width:1100px;margin:auto}
+.panel{background:#1a2934;border:1px solid #344653;border-radius:10px;padding:13px;margin-bottom:12px}
+.section-title{font-size:14px;font-weight:bold;margin-bottom:10px;color:#b9d9e8}
+#map{height:390px;border-radius:8px;z-index:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#223642;padding:10px;border-radius:7px}
+.stat small{display:block;color:#a9bac5;font-size:11px}
+.stat strong{display:block;font-size:18px;margin-top:5px}
+.clock{font-size:22px;font-weight:bold;color:#8de0bd}
+button{border:0;border-radius:6px;padding:10px 13px;margin:4px 3px 0 0;background:#286c8a;color:white;font-size:13px}
+button.secondary{background:#43515b}
+button:active{opacity:.7}
+#npc-list{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.npc{padding:9px;background:#223642;border-radius:7px;font-size:12px}
+.npc strong{display:block;font-size:13px;margin-bottom:4px}
+.muted{color:#a9bac5}
+#events{max-height:210px;overflow-y:auto;font-size:12px;line-height:1.6}
+.event{padding:5px 0;border-bottom:1px solid #344653}
+footer{text-align:center;color:#80939f;font-size:11px;padding:15px}
+@media(min-width:700px){
+ .columns{display:grid;grid-template-columns:1.5fr 1fr;gap:12px}
+ #npc-list{grid-template-columns:1fr}
+ #map{height:520px}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>REALITY KERNEL</h1>
+ <div class="sub">REAL-WORLD CITY SIMULATION · PROTOTYPE V0.1</div>
+</header>
+
+<main>
+ <section class="panel">
+  <div class="section-title">WORLD TELEMETRY</div>
+  <div class="clock" id="world-clock">2026-12-14 08:00:00</div>
+  <div class="sub" id="world-day">Des Moines · America/Chicago · CST</div>
+  <div class="stats" style="margin-top:12px">
+   <div class="stat"><small>模拟 NPC</small><strong id="npc-count">20</strong></div>
+   <div class="stat"><small>活动中</small><strong id="active-count">0</strong></div>
+   <div class="stat"><small>事件记录</small><strong id="event-count">0</strong></div>
+  </div>
+  <div style="margin-top:12px">
+   <button id="run-btn">开始运行</button>
+   <button class="secondary" id="step-btn">推进10分钟</button>
+   <button class="secondary" id="pause-btn">暂停</button>
+  </div>
+ </section>
+
+ <div class="columns">
+  <section class="panel">
+   <div class="section-title">GEOGRAPHIC ENVIRONMENT · DES MOINES</div>
+   <div id="map"></div>
+   <div class="sub" style="margin-top:8px">
+    蓝色地图：真实地图底图。圆形标记：虚拟 NPC，不代表真实居民位置。
+   </div>
+  </section>
+
+  <section>
+   <div class="panel">
+    <div class="section-title">AGENT STATES · NPC 状态</div>
+    <div id="npc-list"></div>
+   </div>
+   <div class="panel">
+    <div class="section-title">EVENT LEDGER · 世界事件账本</div>
+    <div id="events"></div>
+   </div>
+  </section>
+ </div>
+ <footer>Reality Kernel Experimental Build · V0.1 · Local browser simulation</footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const CENTER=[41.5868,-93.6250];
+const map=L.map('map').setView(CENTER,15);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ maxZoom:19,
+ attribution:'&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+let worldTime=new Date('2026-12-14T08:00:00-06:00');
+let running=false;
+let timer=null;
+let events=[];
+let markers=[];
+let npcs=[];
+
+const names=[
+'Alex','Jordan','Taylor','Morgan','Casey',
+'Riley','Cameron','Jamie','Drew','Avery',
+'Sam','Robin','Quinn','Parker','Reese',
+'Blake','Hayden','Skyler','Logan','Charlie'
+];
+
+const roles=[
+'Office worker','Shop employee','Student','Remote worker',
+'Retired','Service worker','Office worker','Student',
+'Shop employee','Remote worker'
+];
+
+const offsets=[
+[-.004,-.004],[-.003,.002],[-.002,-.006],[-.001,.004],
+[0,-.003],[.001,.006],[.002,-.005],[.003,.002],
+[.004,-.001],[-.005,.005],[.005,.005],[-.004,.008],
+[.006,-.007],[.007,.003],[-.007,-.002],[.002,.009],
+[-.003,-.009],[.008,-.004],[-.008,.006],[.001,-.010]
+];
+
+function getActivity(hour){
+ if(hour>=0&&hour<6)return 'Sleeping';
+ if(hour>=6&&hour<8)return 'Preparing';
+ if(hour>=8&&hour<12)return 'Working';
+ if(hour>=12&&hour<13)return 'Eating';
+ if(hour>=13&&hour<17)return 'Working';
+ if(hour>=17&&hour<19)return 'Commuting';
+ if(hour>=19&&hour<22)return 'Leisure';
+ return 'Preparing for sleep';
+}
+
+function createNPCs(){
+ npcs=names.map((name,i)=>({
+  id:'NPC-'+String(i+1).padStart(3,'0'),
+  name,
+  role:roles[i%roles.length],
+  lat:CENTER[0]+offsets[i][0],
+  lng:CENTER[1]+offsets[i][1],
+  activity:getActivity(worldTime.getHours()),
+  lastActivity:'Initial state'
+ }));
+}
+
+function addEvent(message){
+ const time=worldTime.toLocaleTimeString('en-US',{
+  hour12:false,timeZone:'America/Chicago'
+ });
+ events.unshift({time,message});
+ if(events.length>100)events.pop();
+ renderEvents();
+}
+
+function renderNPCs(){
+ const list=document.getElementById('npc-list');
+ list.innerHTML='';
+ npcs.forEach(npc=>{
+  const div=document.createElement('div');
+  div.className='npc';
+  const strong=document.createElement('strong');
+  strong.textContent=npc.id+' · '+npc.name;
+  const line=document.createElement('div');
+  line.textContent=npc.role+' | '+npc.activity;
+  line.className='muted';
+  div.append(strong,line);
+  list.appendChild(div);
+ });
+ document.getElementById('npc-count').textContent=npcs.length;
+ document.getElementById('active-count').textContent=
+  npcs.filter(n=>n.activity!=='Sleeping').length;
+}
+
+function renderMarkers(){
+ markers.forEach(m=>map.removeLayer(m));
+ markers=[];
+ npcs.forEach(npc=>{
+  const marker=L.circleMarker([npc.lat,npc.lng],{
+   radius:7,color:'#ffffff',weight:1,
+   fillColor:'#18a9a0',fillOpacity:.9
+  }).addTo(map);
+  marker.bindPopup(
+   '<b>'+npc.id+' · '+npc.name+'</b><br>'+
+   npc.role+'<br>'+npc.activity
+  );
+  markers.push(marker);
+ });
+}
+
+function renderEvents(){
+ const box=document.getElementById('events');
+ box.innerHTML='';
+ events.forEach(event=>{
+  const div=document.createElement('div');
+  div.className='event';
+  div.textContent='['+event.time+'] '+event.message;
+  box.appendChild(div);
+ });
+ document.getElementById('event-count').textContent=events.length;
+}
+
+function renderClock(){
+ const formatter=new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'America/Chicago',
+  year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',
+  hourCycle:'h23'
+ });
+ document.getElementById('world-clock').textContent=
+  formatter.format(worldTime).replace(' ',' ');
+}
+
+function updateWorld(){
+ worldTime=new Date(worldTime.getTime()+60000);
+ const hour=Number(new Intl.DateTimeFormat('en-US',{
+  timeZone:'America/Chicago',hour:'2-digit',hourCycle:'h23'
+ }).format(worldTime));
+
+ npcs.forEach(npc=>{
+  const next=getActivity(hour);
+  if(next!==npc.activity){
+   npc.lastActivity=npc.activity;
+   npc.activity=next;
+   addEvent(npc.id+' '+npc.name+' changed activity: '+next);
+  }
+ });
+
+ renderClock();
+ renderNPCs();
+ renderMarkers();
+}
+
+function start(){
+ if(running)return;
+ running=true;
+ timer=setInterval(updateWorld,1000);
+ document.getElementById('run-btn').textContent='运行中';
+ addEvent('World simulation started.');
+}
+
+function pause(){
+ running=false;
+ if(timer)clearInterval(timer);
+ timer=null;
+ document.getElementById('run-btn').textContent='继续运行';
+ addEvent('World simulation paused.');
+}
+
+document.getElementById('run-btn').addEventListener('click',start);
+document.getElementById('pause-btn').addEventListener('click',pause);
+document.getElementById('step-btn').addEventListener('click',()=>{
+ pause();
+ for(let i=0;i<10;i++)updateWorld();
+ addEvent('Manual time advance: 10 simulated minutes.');
+});
+
+createNPCs();
+renderClock();
+renderNPCs();
+renderMarkers();
+addEvent('World initialized. 20 virtual agents created.');
+</script>
+</body>
+</html>
