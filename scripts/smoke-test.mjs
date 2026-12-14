@@ -67,7 +67,7 @@ const context = {
   Intl: globalThis.Intl,
   L,
   document: { getElementById, querySelectorAll: () => [] },
-  window: { localStorage: { data: new Map(), setItem(k,v){this.data.set(k,v)}, getItem(k){return this.data.get(k) ?? null} } },
+  window: { handlers: {}, addEventListener(type,fn){this.handlers[type]=fn}, localStorage: { data: new Map(), setItem(k,v){this.data.set(k,v)}, getItem(k){return this.data.get(k) ?? null} } },
   fetch: async () => ({ ok: true, json: async () => ({ elements }) }),
   setInterval: () => 1,
   clearInterval: () => {},
@@ -109,4 +109,7 @@ const savedEpoch = vm.runInContext("worldEpoch", context);
 vm.runInContext("saveWorld(true); agents[0].needs.hunger=99; worldEpoch+=60000; restoreWorld()", context);
 assert.equal(vm.runInContext("agents[0].needs.hunger", context), savedHunger, "save/restore preserves agent needs");
 assert.equal(vm.runInContext("worldEpoch", context), savedEpoch, "save/restore preserves world time");
+vm.runInContext("agents[0].needs.hunger=12; window.handlers.pagehide()", context);
+const pagehideSave = JSON.parse(vm.runInContext("window.localStorage.getItem(SAVE_KEY)", context));
+assert.equal(pagehideSave.agents[0].needs.hunger, 12, "page exit triggers an autosave");
 console.log("PASS: mock city loaded, 32 agents initialized, homes/workplaces snapped to roads, routing and clock tick verified.");
