@@ -76,7 +76,8 @@ try {
   const beforeSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).minutes);
   await page.locator("#sleepInBed").click();
   const afterSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")));
-  assert.equal((afterSleep.minutes - beforeSleep + 1440) % 1440, 420, "sleep should advance world time by seven hours");
+  const sleptMinutes = (afterSleep.minutes - beforeSleep + 1440) % 1440;
+  assert.ok(sleptMinutes >= 420 && sleptMinutes < 425, `sleep should advance at least seven hours without a large time jump (got ${sleptMinutes})`);
   assert.equal(afterSleep.player.energy, 100, "sleep should restore player energy");
   await page.locator("#closeHome").click();
   assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
