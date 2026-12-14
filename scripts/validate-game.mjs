@@ -42,6 +42,10 @@ requireMatch(/image-rendering:auto/, "Canvas should use smooth rendering rather 
 requireMatch(/storeSheet/, "Convenience-store interaction is missing.");
 requireMatch(/id="storeInterior"/, "Illustrated convenience-store interior is missing.");
 requireMatch(/function drawStoreInterior\(\)/, "Store interior renderer is missing.");
+requireMatch(/id="homeInterior"/, "Illustrated home interior is missing.");
+requireMatch(/function drawHomeInterior\(\)/, "Home interior renderer is missing.");
+requireMatch(/function sleepInBed\(\)/, "Explicit sleep interaction is missing.");
+requireMatch(/advanceWorldMinutes\(420\)/, "Seven-hour sleep must advance the world simulation.");
 requireMatch(/function handleLifeCommand/, "Life-action command handling is missing.");
 requireMatch(/function buyItem/, "Purchasing logic is missing.");
 requireMatch(/function eatItem/, "Food-use logic is missing.");
