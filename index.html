@@ -59,8 +59,8 @@ async function loadRoads(){
    let res;
    try{res=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},signal:controller?controller.signal:undefined})}finally{if(timeout)clearTimeout(timeout)}
    const body=await res.text();
-   if(!res.ok)throw Error("HTTP "+res.status+" · "+body.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,220));
-   try{data=JSON.parse(body)}catch(parseError){throw Error("接口返回的不是 JSON："+body.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,220))}
+   if(!res.ok)throw Error("HTTP "+res.status+" · "+body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,220));
+   try{data=JSON.parse(body)}catch(parseError){throw Error("接口返回的不是 JSON："+body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,220))}
    if(!data||!Array.isArray(data.elements))throw Error("JSON 响应缺少 elements 道路数据");
    if(!data.elements.some(e=>e.type==="way"&&e.nodes))throw Error("接口返回成功，但没有找到道路数据");
    break;
