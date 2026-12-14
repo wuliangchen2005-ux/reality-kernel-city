@@ -54,7 +54,7 @@ const context = {
   Intl: globalThis.Intl,
   L,
   document: { getElementById, querySelectorAll: () => [] },
-  window: {},
+  window: { localStorage: { data: new Map(), setItem(k,v){this.data.set(k,v)}, getItem(k){return this.data.get(k) ?? null} } },
   fetch: async () => ({ ok: true, json: async () => ({ elements }) }),
   setInterval: () => 1,
   clearInterval: () => {},
@@ -79,4 +79,9 @@ vm.runInContext("tick()", context);
 assert.ok(vm.runInContext("worldEpoch > Date.parse('2026-12-14T08:00:00-06:00')", context), "simulation clock advances");
 vm.runInContext("agents.forEach(a => { a.moving=false; a.lat=nodeById.get(a.home).lat; a.lon=nodeById.get(a.home).lon; a.needs.social=100; a.traits.sociability=1; a.lastSocialAt=0; a.socialCooldowns={}; }); seed=1; processSocialInteractions()", context);
 assert.ok(vm.runInContext("agents.some(a => Object.values(a.relationships).some(v => v > 48))", context), "social encounters can improve relationships");
+const savedHunger = vm.runInContext("agents[0].needs.hunger", context);
+const savedEpoch = vm.runInContext("worldEpoch", context);
+vm.runInContext("saveWorld(true); agents[0].needs.hunger=99; worldEpoch+=60000; restoreWorld()", context);
+assert.equal(vm.runInContext("agents[0].needs.hunger", context), savedHunger, "save/restore preserves agent needs");
+assert.equal(vm.runInContext("worldEpoch", context), savedEpoch, "save/restore preserves world time");
 console.log("PASS: mock city loaded, 32 agents initialized, homes/workplaces snapped to roads, routing and clock tick verified.");
