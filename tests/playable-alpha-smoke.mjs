@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { chromium } from "playwright";
+
+const html = await readFile(new URL("../game.html", import.meta.url));
+const server = createServer((req, res) => {
+  res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+  res.end(html);
+});
+await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
+
+let browser;
+try {
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    localStorage.setItem("rk_smalltown_v03", JSON.stringify({
+      minutes: 480,
+      day: 1,
+      player: { x: 18.5, y: 10.5, cash: 35, hunger: 40, energy: 70, inventory: { sandwich: 0, coffee: 0, water: 0 } },
+      agents: [],
+      events: [],
+      lifeTasks: { bought: false, ate: false, talked: false, park: false, rewarded: false }
+    }));
+  });
+  await page.goto("http://127.0.0.1:4173/game.html");
+  assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
+  assert.equal(await page.locator("#game").isVisible(), true, "town canvas should render");
+  await page.locator("#goStore").click();
+  assert.equal(await page.locator("#storeSheet").isVisible(), true, "store should open at its entrance");
+  await page.locator('[data-buy="sandwich"]').click();
+  assert.equal(await page.locator("#wallet").textContent(), "$29", "purchase should deduct cash");
+  assert.match(await page.locator("#inventory").textContent(), /三明治 ×1/, "food should enter inventory");
+  await page.locator("#closeStore").click();
+  await page.locator("#eatFood").click();
+  assert.equal(await page.locator("#playerHunger").textContent(), "0", "eating should reduce hunger");
+  await page.locator("#command").fill("和Maya交谈");
+  await page.locator("#send").click();
+  assert.equal(await page.locator("#chatbox").isVisible(), true, "NPC conversation should open");
+  assert.match(await page.locator("#chatTitle").textContent(), /Maya/);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")));
+  assert.equal(saved.player.cash, 29, "cash should persist");
+  assert.equal(saved.player.hunger, 0, "needs should persist");
+  assert.equal(saved.lifeTasks.talked, true, "daily progress should persist");
+  assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
+  console.log("Playable Alpha browser smoke test: PASSED");
+  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, and save persistence.");
+} finally {
+  if (browser) await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
