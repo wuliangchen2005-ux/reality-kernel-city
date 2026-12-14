@@ -66,7 +66,7 @@ async function loadRoads(){
  });
  roadCount=graph.size;document.getElementById("roads").textContent=roadCount;
  if(roadCount<20){status("找到的道路节点太少，不能可靠寻路。请稍后重试。","bad");return}
- window.__roadResponse=data;buildPOIs(data);networkReady=true;createAgents();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点；找到 "+pois.length+" 个可识别地点。","good");
+ window.__roadResponse=data;makeNodeIndex(data);buildPOIs(data);networkReady=true;createAgents();status("道路网络已加载："+ways+" 条道路 / "+roadCount+" 个节点；找到 "+pois.length+" 个可识别地点。","good");
  log("Walkable road graph loaded: "+ways+" ways, "+roadCount+" nodes");
  render();map.fitBounds([[box[0],box[1]],[box[2],box[3]]],{padding:[8,8]});
 }
