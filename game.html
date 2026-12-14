@@ -30,6 +30,7 @@
 <div class="store-sheet" id="storeSheet" hidden>
  <div class="store-card">
   <div class="hud"><div><b>Corner Store · 街角便利店</b><div class="muted">Maya 正在柜台附近工作</div></div><button class="secondary" id="closeStore">离开</button></div>
+  <canvas id="storeInterior" width="440" height="190" aria-label="便利店室内场景" style="width:100%;height:auto;display:block;border-radius:9px;border:1px solid #5d7166;margin:12px 0;background:#c8b997"></canvas>
   <div class="muted" id="storeWallet">现金：$35</div>
   <div class="store-item"><div><b>三明治</b><small>恢复饥饿值 42 · 可随身携带</small></div><button data-buy="sandwich">购买 $6</button></div>
   <div class="store-item"><div><b>热咖啡</b><small>恢复精力 24 · 轻微增加饥饿</small></div><button data-buy="coffee">购买 $3</button></div>
@@ -386,9 +387,32 @@ function goToPlace(place,arrival){
  player.path=p;player.pathIndex=0;player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':'rk:rest';
  say('你开始前往'+place.name+'。抵达前不会提前触发目的地互动。');
 }
+
+function drawStoreInterior(){
+ const c=$('storeInterior');if(!c)return;const x=c.getContext('2d'),w=c.width,h=c.height;
+ x.clearRect(0,0,w,h);
+ const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#d8c9a8');g.addColorStop(1,'#a78d6c');x.fillStyle=g;x.fillRect(0,0,w,h);
+ // plank floor
+ for(let y=125;y<h;y+=13){x.strokeStyle='#8d765c';x.lineWidth=1;x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke()}
+ for(let xx=0;xx<w;xx+=44){x.strokeStyle='#9a8368';x.beginPath();x.moveTo(xx,125);x.lineTo(xx-18,h);x.stroke()}
+ // back wall and broad windows
+ x.fillStyle='#d8c7a6';x.fillRect(0,0,w,125);
+ x.fillStyle='#587b7b';x.fillRect(18,17,104,67);x.fillStyle='#b6d1c4';x.fillRect(24,23,92,55);
+ x.strokeStyle='#eee0bd';x.lineWidth=4;x.beginPath();x.moveTo(70,23);x.lineTo(70,78);x.moveTo(24,50);x.lineTo(116,50);x.stroke();
+ // shelf bays
+ for(let i=0;i<3;i++){let sx=148+i*88;x.fillStyle='#76543d';x.fillRect(sx,20,72,84);x.fillStyle='#a77c50';x.fillRect(sx-3,18,78,8);for(let row=0;row<3;row++){x.fillStyle='#d6b77d';x.fillRect(sx+2,42+row*20,68,4);for(let k=0;k<5;k++){x.fillStyle=['#b85f48','#d2aa56','#668d70','#527e91','#c7d0b2'][(i+k+row)%5];x.fillRect(sx+4+k*13,27+row*20,9,13)}}}
+ // checkout counter
+ x.fillStyle='#5d493a';x.fillRect(324,91,103,34);x.fillStyle='#b58c5e';x.fillRect(319,86,112,9);x.fillStyle='#354c4b';x.fillRect(343,70,34,16);x.fillStyle='#d5c8a8';x.fillRect(348,74,24,8);
+ // warm ceiling lights
+ for(const lx of [85,220,355]){x.fillStyle='#f4e4b9';x.beginPath();x.ellipse(lx,7,18,4,0,0,Math.PI*2);x.fill()}
+ // cashier silhouette behind counter
+ x.fillStyle='#263d3a';x.beginPath();x.arc(390,67,9,0,Math.PI*2);x.fill();x.fillRect(381,76,18,19);x.fillStyle='#e0b08b';x.fillRect(386,62,8,6);
+ x.fillStyle='#fff2d5';x.font='bold 11px system-ui';x.fillText('CORNER STORE',18,111);
+ x.fillStyle='#594633';x.font='10px system-ui';x.fillText('SNACKS  ·  DRINKS  ·  DAILY GOODS',18,121);
+}
 function openStore(){
  if(!nearPlace(places.shop,2.6)){goToPlace(places.shop,openStore);return}
- storeOpen=true;$('storeSheet').hidden=false;updateLifeUI();log('你走进街角便利店。');
+ storeOpen=true;$('storeSheet').hidden=false;drawStoreInterior();updateLifeUI();log('你走进街角便利店。');
 }
 function closeStore(){storeOpen=false;$('storeSheet').hidden=true;say('你离开了便利店，回到街道上。')}
 function buyItem(kind){
