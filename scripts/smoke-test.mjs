@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const html = readFileSync("index.html", "utf8");
-const match = html.match(/<script>([\\s\\S]*?)<\\/script>/i);
-assert.ok(match, "inline application script exists");
-const source = match[1];
+const scriptStart = html.indexOf("<script>");
+const scriptEnd = html.indexOf("</script>", scriptStart);
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, "inline application script exists");
+const source = html.slice(scriptStart + "<script>".length, scriptEnd);
 
 const elements = [];
 const node = (id, x, y, tags = undefined) => {
