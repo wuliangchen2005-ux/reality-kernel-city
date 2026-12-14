@@ -60,6 +60,16 @@ function schedule(a){
  if(a.id===8)return h>=8&&h<21?places.town:places.homeB;
  return places[a.home]
 }
+function refreshMood(a){
+ if(a.conversation){a.mood='正在交谈';return}
+ if(a.hunger>82){a.mood='饥饿';return}
+ if(a.energy<19){a.mood='疲惫';return}
+ if(a.social>84){a.mood='有些孤独';return}
+ if(a.path.length&&a.pathIndex<a.path.length){a.mood='正在前往'+(a.goalName||'目的地');return}
+ const h=Math.floor(minutes/60)%24;
+ if(a.goal&&a.goal===places[a.work]&&h>=8&&h<18){a.mood='忙碌';return}
+ a.mood='平静';
+}
 function chooseGoal(a){let h=Math.floor(minutes/60)%24;if(a.hunger>82)return places.cafe;if(a.energy<18)return places[a.home];if(a.social>83&&Math.random()<.55)return places.park;return schedule(a)}
 function nearbyTo(a,range=2.2){return agents.filter(b=>b.id!==a.id&&dist(a,b)<range)}
 function updateAgent(a,simMinutes,realSeconds){
@@ -94,7 +104,7 @@ function updateAgent(a,simMinutes,realSeconds){
      a.lastSocial=b.lastSocial=minutes;log(a.name+'和'+b.name+'主动聊了几句。');
    }
  }
- if(!a.conversation&&a.mood==='正在交谈')a.mood='平静';
+ refreshMood(a);
 }
 function nearestAgent(){return agents.map(a=>({a,d:dist(a,player)})).sort((x,y)=>x.d-y.d)[0]}
 function beginTalk(a){if(!a)return;if(dist(a,player)>2.5){let p=findPath(player.x,player.y,a.x,a.y);if(!p.length){say('你和'+a.name+'之间的路线暂时无法通行。');return}player.path=p;player.pathIndex=0;player.moveTarget=a.id;say('你朝'+a.name+'走去。走近后可以开始交谈。');return}if(a.conversation&&a.conversation.with){const oldPartner=agents.find(x=>x.id===a.conversation.with);if(oldPartner){oldPartner.conversation=null;oldPartner.mood='平静';}}activeTalk=a.id;a.conversation={with:0,started:minutes};a.mood='正在交谈';selected=a.id;$('chatbox').hidden=false;$('chatTitle').textContent='与 '+a.name+' 交谈';$('chatStatus').textContent=' · '+a.personality;$('chatLines').innerHTML='<div class="chatline"><strong>'+a.name+'：</strong>你好。'+a.fact+'</div>';a.memory.push({time:time(),text:'与玩家开始交谈'});a.memory=a.memory.slice(-12);say('你走近了'+a.name+'，开始交谈。你可以选择话题，或在上方自由输入问题。');renderDetail();log('你开始和'+a.name+'交谈。')}
@@ -120,7 +130,7 @@ function execute(raw){let s=raw.trim(),low=s.toLowerCase();if(!s)return;if(activ
  if(/观察|环顾|看看周围|周围有什么/.test(s)){let near=agents.filter(a=>dist(a,player)<5);say('你环顾四周。附近有'+near.length+'位居民：'+(near.length?near.map(a=>a.name+'（'+a.mood+'）').join('、'):'暂时没有居民')+'。');return}
  if(/谁|附近的人|周围的人/.test(s)){let n=nearestAgent();say(n.d<6?'离你最近的是'+n.a.name+'，'+n.a.role+'，距离约'+n.d.toFixed(1)+'格。':'附近没有居民。');return}
  if(/聊|交谈|说话|问问/.test(s)){let named=agents.find(a=>s.includes(a.name));let n=named?{a:named,d:dist(named,player)}:nearestAgent();if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。');return}
- if(/去|走|前往|进入|到达/.test(s)){let target=/便利店|商店|超市/.test(s)?places.shop:/公园/.test(s)?places.park:/餐馆|餐厅/.test(s)?places.cafe:/家|住宅/.test(s)?places.homeA:/中心|广场/.test(s)?places.town:null;if(target){let p=findPath(player.x,player.y,target.x,target.y);if(!p.length){say('没有找到通往'+target.name+'的可行路线。');return}player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始沿可通行路线前往'+target.name+'。行动正在执行，不代表已经到达。');return}}
+ if(/去|走|前往|进入|到达/.test(s)){let target=/便利店|商店|超市/.test(s)?places.shop:/公园/.test(s)?places.park:/餐馆|餐厅/.test(s)?places.cafe:/家|住宅/.test(s)?places.homeA:/中心|广场/.test(s)?places.town:null;if(target){if(dist(player,target)<1){say('你已经在'+target.name+'附近。');return}let p=findPath(player.x,player.y,target.x,target.y);if(!p.length){say('没有找到通往'+target.name+'的可行路线。');return}player.path=p;player.pathIndex=0;player.moveTarget=null;say('你开始沿可通行路线前往'+target.name+'。行动正在执行，不代表已经到达。');return}}
  if(/坐下|休息/.test(s)){player.path=[];say('你停下移动。当前版本已记录休息意图，但坐姿和休息恢复还没有完整实现。');return}
  if(/结束交谈|离开/.test(s)&&activeTalk){topicReply(agents.find(a=>a.id===activeTalk),'bye');return}
  say('我理解你想要：“'+raw+'”。目前可以处理移动、地点、时间查询、观察和基础交谈；这个动作尚无对应规则，世界没有假装它已经成功。')}
