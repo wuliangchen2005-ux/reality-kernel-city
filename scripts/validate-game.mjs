@@ -39,6 +39,7 @@ requireMatch(/function mailbox\(x,y\)/, "Street mailbox props are missing.");
 requireMatch(/function car\(x,y,color/, "Vehicle props are missing.");
 requireMatch(/function bicycle\(x,y\)/, "Bicycle prop is missing.");
 requireMatch(/function flowerBed\(x,y\)/, "Flower-bed props are missing.");
+requireMatch(/const raw=Math\.sin\(\(x\+17\)/, "Deterministic ground variation is missing.");
 requireMatch(/item-icon/, "Store item icon styling is missing.");
 requireMatch(/🥪 三明治/, "Inventory item pictograms are missing.");
 requireMatch(/function building\(x,y,w,h,kind,label\)/, "Detailed building rendering is missing.");
