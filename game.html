@@ -62,18 +62,42 @@ function schedule(a){
 }
 function chooseGoal(a){let h=Math.floor(minutes/60)%24;if(a.hunger>82)return places.cafe;if(a.energy<18)return places[a.home];if(a.social>83&&Math.random()<.55)return places.park;return schedule(a)}
 function nearbyTo(a,range=2.2){return agents.filter(b=>b.id!==a.id&&dist(a,b)<range)}
-function updateAgent(a,dt){
- a.hunger=clamp(a.hunger+dt*.013,0,100);a.energy=clamp(a.energy-dt*.005,0,100);a.social=clamp(a.social+dt*.004,0,100);
- if(a.conversation&&minutes-a.conversation.started>7){a.conversation=null;a.mood='平静';a.lastSocial=minutes}
- if(!a.goal||(!a.path.length||a.pathIndex>=a.path.length)&&Math.random()<.018){let g=chooseGoal(a);a.goal=g;setPath(a,g)}
- if(a.path.length&&a.pathIndex<a.path.length)moveAlong(a,dt,a.speed);
- else {a.energy=clamp(a.energy+dt*.018,0,100);if(a.goal===places.cafe||a.goal===places.shop)a.hunger=clamp(a.hunger-dt*.04,5,100);if(a.goal===places.park)a.social=clamp(a.social-dt*.025,5,100)}
- // 有限的居民间社交：不是每帧触发，同一对居民有冷却
- if(minutes-a.lastSocial>35&&a.social>58){let b=nearbyTo(a,1.05).find(x=>minutes-x.lastSocial>35&&!x.conversation);if(b&&Math.random()<.0008*dt){a.conversation={with:b.id,started:minutes};b.conversation={with:a.id,started:minutes};a.mood=b.mood='正在交谈';a.social=clamp(a.social-10,0,100);b.social=clamp(b.social-10,0,100);a.lastSocial=b.lastSocial=minutes;log(a.name+'和'+b.name+'在附近聊了几句。')}}
+function updateAgent(a,simMinutes,realSeconds){
+ // Needs advance in simulation minutes; locomotion advances in real seconds.
+ a.hunger=clamp(a.hunger+simMinutes*.018,0,100);
+ a.energy=clamp(a.energy-simMinutes*.012,0,100);
+ a.social=clamp(a.social+simMinutes*.016,0,100);
+ if(a.conversation&&minutes-a.conversation.started>6){
+   const partner=a.conversation.with;
+   a.conversation=null;
+   if(partner){const other=agents.find(x=>x.id===partner);if(other&&other.conversation&&other.conversation.with===a.id){other.conversation=null;other.mood='平静';}}
+   a.mood='平静';
+   if(partner)log(a.name+'和对方结束了交谈。');
+ }
+ // Residents who are talking stay in place and do not silently keep walking away.
+ if(a.conversation){a.mood='正在交谈';return;}
+ if(!a.goal||!a.path.length&&a.pathIndex===0||a.pathIndex>=a.path.length&&minutes-(a.goalSetAt||0)>12){
+   const g=chooseGoal(a);a.goal=g;a.goalSetAt=minutes;setPath(a,g);
+ }
+ if(a.path.length&&a.pathIndex<a.path.length)moveAlong(a,realSeconds,a.speed);
+ else {
+   a.energy=clamp(a.energy+simMinutes*.025,0,100);
+   if(a.goal===places.cafe||a.goal===places.shop)a.hunger=clamp(a.hunger-simMinutes*.05,5,100);
+   if(a.goal===places.park)a.social=clamp(a.social-simMinutes*.035,5,100);
+ }
+ // Small chance of an autonomous, mutually initiated social encounter.
+ if(!a.conversation&&minutes-a.lastSocial>30&&a.social>68){
+   const b=nearbyTo(a,1.05).find(x=>!x.conversation&&minutes-x.lastSocial>30);
+   if(b&&Math.random()<simMinutes*.012){
+     a.conversation={with:b.id,started:minutes};b.conversation={with:a.id,started:minutes};
+     a.mood=b.mood='正在交谈';a.social=clamp(a.social-9,0,100);b.social=clamp(b.social-9,0,100);
+     a.lastSocial=b.lastSocial=minutes;log(a.name+'和'+b.name+'主动聊了几句。');
+   }
+ }
  if(!a.conversation&&a.mood==='正在交谈')a.mood='平静';
 }
 function nearestAgent(){return agents.map(a=>({a,d:dist(a,player)})).sort((x,y)=>x.d-y.d)[0]}
-function beginTalk(a){if(!a)return;if(dist(a,player)>2.5){let p=findPath(player.x,player.y,a.x,a.y);if(!p.length){say('你和'+a.name+'之间的路线暂时无法通行。');return}player.path=p;player.pathIndex=0;player.moveTarget=a.id;say('你朝'+a.name+'走去。走近后可以开始交谈。');return}activeTalk=a.id;a.conversation={with:0,started:minutes};a.mood='正在交谈';selected=a.id;$('chatbox').hidden=false;$('chatTitle').textContent='与 '+a.name+' 交谈';$('chatStatus').textContent=' · '+a.personality;$('chatLines').innerHTML='<div class="chatline"><strong>'+a.name+'：</strong>你好。'+a.fact+'</div>';a.memory.push({time:time(),text:'与玩家开始交谈'});a.memory=a.memory.slice(-12);say('你走近了'+a.name+'，开始交谈。你可以选择话题，或在上方自由输入问题。');renderDetail();log('你开始和'+a.name+'交谈。')}
+function beginTalk(a){if(!a)return;if(dist(a,player)>2.5){let p=findPath(player.x,player.y,a.x,a.y);if(!p.length){say('你和'+a.name+'之间的路线暂时无法通行。');return}player.path=p;player.pathIndex=0;player.moveTarget=a.id;say('你朝'+a.name+'走去。走近后可以开始交谈。');return}if(a.conversation&&a.conversation.with){const oldPartner=agents.find(x=>x.id===a.conversation.with);if(oldPartner){oldPartner.conversation=null;oldPartner.mood='平静';}}activeTalk=a.id;a.conversation={with:0,started:minutes};a.mood='正在交谈';selected=a.id;$('chatbox').hidden=false;$('chatTitle').textContent='与 '+a.name+' 交谈';$('chatStatus').textContent=' · '+a.personality;$('chatLines').innerHTML='<div class="chatline"><strong>'+a.name+'：</strong>你好。'+a.fact+'</div>';a.memory.push({time:time(),text:'与玩家开始交谈'});a.memory=a.memory.slice(-12);say('你走近了'+a.name+'，开始交谈。你可以选择话题，或在上方自由输入问题。');renderDetail();log('你开始和'+a.name+'交谈。')}
 function topicReply(a,topic){
  let h=Math.floor(minutes/60)%24,reply='';
  if(topic==='bye'){a.conversation=null;a.mood='平静';activeTalk=null;$('chatbox').hidden=true;say('你结束了和'+a.name+'的交谈。');log('你和'+a.name+'结束交谈。');return}
@@ -107,13 +131,39 @@ function render(){ $('clock').textContent=time();$('day').textContent='第 '+day
 function draw(){ctx.clearRect(0,0,768,544);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let t=tiles[y][x],px=x*T,py=y*T;ctx.fillStyle=t==='grass'?'#527b55':t==='road'?'#68747a':t==='house'?'#956f58':t==='shop'?'#b38b50':t==='park'?'#3d8158':t==='path'?'#b8a77b':'#527b55';ctx.fillRect(px,py,T,T);if(t==='road'){ctx.fillStyle='#879197';ctx.fillRect(px,py+15,T,2)}if(t==='house'||t==='shop'){ctx.fillStyle=t==='shop'?'#e3c36e':'#c18b68';ctx.fillRect(px+3,py+3,T-6,T-7);ctx.fillStyle='#394d5a';ctx.fillRect(px+11,py+12,9,12)}if(t==='park'){ctx.fillStyle='#285b3b';ctx.beginPath();ctx.arc(px+16,py+15,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#9a7653';ctx.fillRect(px+14,py+20,4,9)}}ctx.fillStyle='#e6d3a2';ctx.font='12px system-ui';ctx.fillText('MAIN ST',T,T*7+12);ctx.fillText('PARK',T*7,T*1+14);ctx.fillText('CORNER STORE',T*16,T*11+12);
  agents.forEach(a=>{let x=a.x*T,y=a.y*T;ctx.fillStyle='#1d2a31';ctx.fillRect(x-7,y-4,15,17);ctx.fillStyle=['#e9a17f','#87b7d9','#d6b1e8','#d9c078'][a.id%4];ctx.fillRect(x-6,y-7,12,10);ctx.fillStyle='#28323a';ctx.fillRect(x-5,y+4,4,7);ctx.fillRect(x+2,y+4,4,7);if(selected===a.id){ctx.strokeStyle='#ffe28a';ctx.lineWidth=2;ctx.strokeRect(x-10,y-11,20,30)}});let x=player.x*T,y=player.y*T;ctx.fillStyle='#17212a';ctx.fillRect(x-7,y-4,15,18);ctx.fillStyle='#f1c18f';ctx.fillRect(x-6,y-9,12,10);ctx.fillStyle='#477fb4';ctx.fillRect(x-7,y+1,14,9);ctx.fillStyle='#26384a';ctx.fillRect(x-6,y+9,5,6);ctx.fillRect(x+2,y+9,5,6);ctx.strokeStyle='#fff';ctx.strokeRect(x-9,y-11,18,30)}
 function save(){try{localStorage.setItem('rk_smalltown_v02',JSON.stringify({minutes,day,player:{x:player.x,y:player.y},agents:agents.map(a=>({...a,path:[],conversation:null})),events:events.slice(0,30)}))}catch(e){}}
-function interact(){let a=agents.find(x=>x.id===selected),n=nearestAgent();if(a&&dist(a,player)<5)beginTalk(a);else if(n.d<5)beginTalk(n.a);else say('附近没有可以交谈的居民。你可以先选择名单中的居民，再点击“走近并交谈”。')}
+function interact(){let a=agents.find(x=>x.id===selected),n=nearestAgent();if(a&&dist(a,player)<8)beginTalk(a);else if(n.d<8)beginTalk(n.a);else say('附近没有可以交谈的居民。你可以先选择名单中的居民，再点击“走近并交谈”。')}
 $('send').onclick=()=>{let el=$('command');execute(el.value);el.value=''};$('command').addEventListener('keydown',e=>{if(e.key==='Enter')$('send').click()});$('interact').onclick=interact;$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'暂停世界':'继续世界';render()};
 document.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{let a=agents.find(x=>x.id===activeTalk);if(a)topicReply(a,b.dataset.topic)});
 document.querySelectorAll('[data-dir]').forEach(b=>{let v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[b.dataset.dir],timer=null;const start=e=>{e.preventDefault();player.path=[];player.moveTarget=null;const step=()=>{let nx=player.x+v[0]*.23,ny=player.y+v[1]*.23;if(walkable(nx,player.y))player.x=nx;if(walkable(player.x,ny))player.y=ny};step();timer=setInterval(step,120)},stop=()=>{clearInterval(timer);timer=null};b.addEventListener('pointerdown',start);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop))});
+window.addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 window.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;let v={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];if(v){e.preventDefault();player.path=[];player.x=clamp(player.x+v[0]*.22,.5,W-.5);player.y=clamp(player.y+v[1]*.22,.5,H-.5);if(!walkable(player.x,player.y)){player.x-=v[0]*.22;player.y-=v[1]*.22}}if(e.key===' '){e.preventDefault();interact()}});
 canvas.addEventListener('click',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*canvas.width/r.width/T,y=(e.clientY-r.top)*canvas.height/r.height/T,a=agents.map(a=>({a,d:Math.hypot(a.x-x,a.y-y)})).sort((p,q)=>p.d-q.d)[0];if(a&&a.d<1.2){selected=a.a.id;renderDetail();renderList()}});
 log('世界初始化。8位居民开始按照各自的日程生活。');render();
-function frame(now){let dt=Math.min(.25,(now-last)/1000);last=now;if(running){acc+=dt;if(acc>=.2){let sim=acc*60;minutes+=sim*.22;if(minutes>=1440){minutes-=1440;day++;log('新的一天开始了。')}agents.forEach(a=>updateAgent(a,sim));if(player.path.length&&player.pathIndex<player.path.length){moveAlong(player,sim,.85);if(player.pathIndex>=player.path.length){let target=player.moveTarget;player.moveTarget=null;if(target){let a=agents.find(x=>x.id===target);if(a)beginTalk(a);else say('你已经到达目的地附近。')}else say('你已到达目的地附近。')}}acc=0;render();worldSeconds+=sim;if(worldSeconds>10){save();worldSeconds=0}}}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(now){
+ const realDt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;
+ if(running){
+   acc+=realDt;
+   if(acc>=.1){
+     const step=acc;
+     const simMinutes=step*.22; // 0.22 in-world minutes per real second.
+     minutes+=simMinutes;
+     if(minutes>=1440){minutes-=1440;day++;log('新的一天开始了。')}
+     agents.forEach(a=>updateAgent(a,simMinutes,step));
+     if(player.path.length&&player.pathIndex<player.path.length){
+       moveAlong(player,step,2.15);
+       if(player.pathIndex>=player.path.length){
+         const target=player.moveTarget;player.moveTarget=null;
+         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else say('你已经到达目的地附近。')}
+         else say('你已到达目的地附近。');
+       }
+     }
+     acc=0;render();worldSeconds+=step;
+     if(worldSeconds>5){save();worldSeconds=0}
+   }
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
 })();
 </script></body></html>
