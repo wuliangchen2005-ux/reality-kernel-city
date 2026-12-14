@@ -66,7 +66,6 @@ try {
     localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
   });
   await page.reload();
-  await page.locator("#pause").click();
   await page.locator("#sleepHome").click();
   assert.equal(await page.locator("#homeSheet").isVisible(), false, "home should not open before the player reaches it");
   await page.locator("#homeSheet").waitFor({ state: "visible", timeout: 12000 });
