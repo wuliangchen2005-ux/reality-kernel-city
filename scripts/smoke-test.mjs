@@ -62,13 +62,14 @@ const L = {
   circleMarker: () => layer(),
   polyline: () => layer()
 };
+let mockFetch = async () => ({ ok: true, text: async () => JSON.stringify({ elements }) });
 const context = {
   console, Intl, Date, Math, Map, Set, Array, String, Number, Object, JSON,
   Intl: globalThis.Intl,
   L,
   document: { getElementById, querySelectorAll: () => [] },
   window: { handlers: {}, addEventListener(type,fn){this.handlers[type]=fn}, localStorage: { data: new Map(), setItem(k,v){this.data.set(k,v)}, getItem(k){return this.data.get(k) ?? null} } },
-  fetch: async () => ({ ok: true, json: async () => ({ elements }) }),
+  fetch: (...args) => mockFetch(...args),
   setInterval: () => 1,
   clearInterval: () => {},
 };
@@ -77,6 +78,15 @@ vm.runInContext(source, context, { filename: "index.html" });
 await new Promise((resolve) => setTimeout(resolve, 0));
 
 assert.equal(vm.runInContext("networkReady", context), true, "road network loads");
+const beforeFailure = vm.runInContext("({ agents: agents.length, nodes: graph.size, ready: networkReady })", context);
+let failedRequests = 0;
+mockFetch = async () => { failedRequests++; return { ok: true, text: async () => "<xml version=1.0><remark>server busy</remark></xml>" }; };
+await vm.runInContext("loadRoads()", context);
+assert.equal(failedRequests, 2, "XML error responses trigger fallback to the second Overpass endpoint");
+assert.equal(vm.runInContext("agents.length", context), beforeFailure.agents, "failed refresh preserves existing agents");
+assert.equal(vm.runInContext("graph.size", context), beforeFailure.nodes, "failed refresh preserves existing road graph");
+assert.equal(vm.runInContext("networkReady", context), beforeFailure.ready, "failed refresh preserves previous network readiness");
+mockFetch = async () => ({ ok: true, text: async () => JSON.stringify({ elements }) });
 assert.equal(vm.runInContext("agents.length", context), 32, "32 agents initialized");
 assert.equal(vm.runInContext("households.length", context), 12, "12 households initialized");
 assert.equal(vm.runInContext("households.reduce((n,h)=>n+h.members.length,0)", context), 32, "all agents belong to a household");
