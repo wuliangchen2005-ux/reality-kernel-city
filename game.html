@@ -8,7 +8,7 @@
 <div class="panel"><div class="hud"><div><div class="muted">WORLD LOCAL TIME · SMALL TOWN</div><div class="clock" id="clock">07:43</div></div><div style="text-align:right"><div class="tag" id="weather">晴朗 · 18°C</div><div class="muted" id="day">第 1 天</div></div></div><div class="stats"><div class="stat"><b id="population">8</b><span>镇上居民</span></div><div class="stat"><b id="nearby">0</b><span>附近居民</span></div><div class="stat"><b id="state">运行中</b><span>世界状态</span></div></div></div>
 <div class="scene"><canvas id="game" width="768" height="544" aria-label="像素小镇地图"></canvas></div>
 <div class="panel"><div class="controls"><div><div class="dpad"><button class="up" data-dir="up">▲</button><button class="left" data-dir="left">◀</button><button class="down" data-dir="down">▼</button><button class="right" data-dir="right">▶</button><span class="tag hint">移动</span></div></div><div style="flex:1"><div class="actions"><button id="interact">互动 / 交谈</button><button class="secondary" id="pause">暂停世界</button></div><div class="muted" style="margin-top:7px">也可以使用键盘方向键或 WASD（电脑）。点击地图上的居民可查看其状态。</div></div></div></div>
-<div class="panel"><b>自由文字指令</b><div class="muted" style="margin:4px 0 8px">直接告诉角色你想做什么。系统会尝试理解行动，不保证行动必然成功。</div><div class="inputrow"><input id="command" placeholder="例如：我走进便利店 / 和附近的人聊聊天"><button id="send">执行</button></div><div id="response" class="notice" style="margin-top:8px">你站在镇中心附近。居民正在按各自的日程生活。</div><div id="chatbox" class="chatbox" hidden><div><strong id="chatTitle">交谈</strong><span class="muted" id="chatStatus"></span></div><div id="chatLines"></div><div class="topicrow"><button data-topic="weather">聊聊天气</button><button data-topic="town">聊聊小镇</button><button data-topic="work">聊聊工作</button><button data-topic="family">聊聊家人</button><button data-topic="bye">结束交谈</button></div></div></div>
+<div class="panel"><b>自由文字指令</b><div class="muted" style="margin:4px 0 8px">直接告诉角色你想做什么。系统会尝试理解行动，不保证行动必然成功。</div><div class="inputrow"><input id="command" placeholder="例如：我走进便利店 / 和附近的人聊聊天"><button id="send">执行</button></div><div id="response" class="notice" style="margin-top:8px">你站在镇中心附近。居民正在按各自的日程生活。</div><div id="chatbox" class="chatbox" hidden><div><strong id="chatTitle">交谈</strong><span class="muted" id="chatStatus"></span></div><div id="chatLines"></div><div class="topicrow"><button data-topic="weather">聊聊天气</button><button data-topic="town">聊聊小镇</button><button data-topic="work">聊聊工作</button><button data-topic="family">聊聊家人</button><button data-topic="hobby">聊聊兴趣</button><button data-topic="food">聊聊吃的</button><button data-topic="bye">结束交谈</button></div></div></div>
 </section><aside class="side"><div class="panel"><b>附近的人</b><div class="muted">选择居民查看当前状态</div><div id="npcList"></div></div><div class="panel"><b>选中居民</b><div id="npcDetail" class="npcdetail">点击地图上的居民或右侧名单。</div></div><div class="panel wide"><b>世界事件记录</b><div id="events" class="log"></div></div><div class="footer wide">原型说明：居民具有独立日程、需求、路径移动、有限记忆和关系状态；交谈由本地规则生成，不代表完整的人类认知。刷新后通过本机浏览器存档恢复。复杂语言理解、室内活动和更完整的社会系统仍在开发。</div></aside></main>
 <script>
 (()=>{'use strict';
@@ -109,21 +109,74 @@ function updateAgent(a,simMinutes,realSeconds){
 function nearestAgent(){return agents.map(a=>({a,d:dist(a,player)})).sort((x,y)=>x.d-y.d)[0]}
 function beginTalk(a){if(!a)return;if(dist(a,player)>2.5){let p=findPath(player.x,player.y,a.x,a.y);if(!p.length){say('你和'+a.name+'之间的路线暂时无法通行。');return}player.path=p;player.pathIndex=0;player.moveTarget=a.id;say('你朝'+a.name+'走去。走近后可以开始交谈。');return}if(a.conversation&&a.conversation.with){const oldPartner=agents.find(x=>x.id===a.conversation.with);if(oldPartner){oldPartner.conversation=null;oldPartner.mood='平静';}}activeTalk=a.id;a.conversation={with:0,started:minutes};a.mood='正在交谈';selected=a.id;$('chatbox').hidden=false;$('chatTitle').textContent='与 '+a.name+' 交谈';$('chatStatus').textContent=' · '+a.personality;$('chatLines').innerHTML='<div class="chatline"><strong>'+a.name+'：</strong>你好。'+a.fact+'</div>';a.memory.push({time:time(),text:'与玩家开始交谈'});a.memory=a.memory.slice(-12);say('你走近了'+a.name+'，开始交谈。你可以选择话题，或在上方自由输入问题。');renderDetail();log('你开始和'+a.name+'交谈。')}
 function topicReply(a,topic){
- let h=Math.floor(minutes/60)%24,reply='';
+ const h=Math.floor(minutes/60)%24;
  if(topic==='bye'){a.conversation=null;a.mood='平静';activeTalk=null;$('chatbox').hidden=true;say('你结束了和'+a.name+'的交谈。');log('你和'+a.name+'结束交谈。');return}
- const replies={
- weather:['今天天气不错，适合在外面走走。','早晚可能会凉一些，出门最好带件外套。','天气变化挺快的，我一般会留意预报。'],
- town:['这座小镇不算大，熟人之间经常会碰见。','最近镇上的日子挺平常的。','我在这里有自己熟悉的生活路线。'],
- work:['工作有忙有闲，得看今天的安排。',a.fact,'我通常按自己的班次安排一天。'],
- family:['家里的事我不太习惯和刚认识的人细说。','家人都各有各的安排，平时会互相联系。','嗯，家里还好，谢谢你关心。']
+ const food={
+  1:'我平时吃得比较简单。店里忙的时候，常常顾不上好好吃饭。',
+  2:'放学以后我经常买点零食。学校附近有几家不错的小店。',
+  3:'我喜欢家常饭菜。退休以后有时间慢慢准备一顿饭。',
+  4:'在餐馆工作，闻一天的食物香味，休息时反而想吃清淡一点。',
+  5:'值班时吃饭时间不固定，所以我会尽量带些方便的食物。',
+  6:'干体力活容易饿，午饭得吃得扎实一些。',
+  7:'我喜欢一边工作一边喝茶，吃饭时间比较灵活。',
+  8:'开车时不方便好好吃饭，我通常会在休息时找地方吃点东西。'
  };
- reply=(replies[topic]||replies.town)[rand(0,2)];
- if(topic==='work')reply=a.id===1?'店里早上要补货，下午会忙一点。':a.fact;
- if(topic==='weather'&&h<7)reply='早上空气挺清爽的。';
- a.relation=clamp(a.relation+ (topic==='family'?0:1),-10,20);a.social=clamp(a.social-7,0,100);if(a.conversation)a.conversation.started=minutes;a.memory.push({time:time(),text:'和玩家聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人'}[topic]||'几句')});a.memory=a.memory.slice(-12);
- $('chatLines').innerHTML+='<div class="chatline">你：'+({weather:'今天天气怎么样？',town:'你觉得这座小镇怎么样？',work:'最近工作怎么样？',family:'你家里人还好吗？'}[topic])+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+reply+'</div>';$('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();say(a.name+'回应了你的话题。关系记录已更新。');log('你和'+a.name+'聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人'}[topic])+'。')
+ const hobby={
+  1:'休息时我喜欢听音乐，偶尔看看店里的新货。',
+  2:'我喜欢音乐，也会和同学出去逛逛。',
+  3:'我平时喜欢读书，也喜欢在公园散步。',
+  4:'下班后我更想放松一下，看看电影或者听听音乐。',
+  5:'休息日我喜欢安静地待一会儿，有时会去公园走走。',
+  6:'我喜欢运动，天气好的时候会在外面活动。',
+  7:'我喜欢写东西，也喜欢找安静的地方观察周围的人。',
+  8:'开车跑了一天以后，我喜欢听广播，偶尔和朋友见面。'
+ };
+ let reply='';
+ const prompts={weather:'今天天气怎么样？',town:'你觉得这座小镇怎么样？',work:'最近工作怎么样？',family:'你家里人还好吗？',hobby:'你平时有什么兴趣？',food:'你平时喜欢吃什么？'};
+ if(topic==='weather')reply=h<7?'早上的空气挺清爽的。今天看起来是个适合出门的日子。':'今天天气不错，18度左右，适合在外面走走。';
+ if(topic==='town')reply=a.id===3?'这座镇子不算大。我在这里住了很多年，熟悉这里的街道和邻居。':'这座小镇不算大，熟人之间经常会碰见。最近日子挺平常的。';
+ if(topic==='work')reply=a.fact;
+ if(topic==='family')reply=a.relation>=5?'家里人都还好。谢谢你记得问我。':'家里的事我不太习惯和刚认识的人细说，不过谢谢你关心。';
+ if(topic==='hobby')reply=hobby[a.id];
+ if(topic==='food')reply=food[a.id];
+ if(a.personality==='健谈'||a.personality==='外向')reply+=' 我平时还挺愿意和人聊这些的。';
+ if(a.personality==='谨慎'||a.personality==='安静')reply+=' 我不太习惯一下子说太多。';
+ a.relation=clamp(a.relation+(topic==='family'?0:1),-10,20);
+ a.social=clamp(a.social-7,0,100);
+ if(a.conversation)a.conversation.started=minutes;
+ a.memory.push({time:time(),text:'和玩家聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人',hobby:'兴趣',food:'食物'}[topic]||'几句')});
+ a.memory=a.memory.slice(-12);
+ $('chatLines').innerHTML+='<div class="chatline">你：'+prompts[topic]+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+reply+'</div>';
+ $('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();
+ say(a.name+'回应了你的话题。关系记录已更新。');
+ log('你和'+a.name+'聊了'+({weather:'天气',town:'小镇',work:'工作',family:'家人',hobby:'兴趣',food:'食物'}[topic])+'。');
 }
-function talkFree(text){if(!activeTalk){let n=nearestAgent();if(n.d<2.5)beginTalk(n.a);else{say('目前没有正在交谈的居民。先选择一位居民并走近，再开始交谈。');return}}let a=agents.find(x=>x.id===activeTalk);if(!a)return;let raw=text.trim(),low=raw.toLowerCase();let topic=/天气|冷|热|下雨|晴/.test(raw)?'weather':/工作|上班|职业|店里|学校/.test(raw)?'work':/家人|家庭|父母|孩子/.test(raw)?'family':/小镇|这里|镇上|生活/.test(raw)?'town':null;let reply=topic?null:(/你好|嗨|hello|hi|hey|what\s*up/.test(low)?'你好，很高兴认识你。':/你叫什么|名字/.test(raw)?'我叫'+a.name+'。':/你在做什么|干什么/.test(raw)?a.routine:'我明白你在问：“'+raw+'”。我现在只能根据自己的日常和有限记忆回应，还不能像真人一样理解所有复杂问题。');if(topic){topicReply(a,topic);return}if(a.conversation)a.conversation.started=minutes;a.memory.push({time:time(),text:'玩家问：“'+raw.slice(0,50)+'”'});a.memory=a.memory.slice(-12);a.relation=clamp(a.relation+.3,-10,20);$('chatLines').innerHTML+='<div class="chatline">你：'+escapeHTML(raw)+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+escapeHTML(reply)+'</div>';$('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();say(a.name+'回应了你。')}
+
+function talkFree(text){
+ if(!activeTalk){let n=nearestAgent();if(n.d<2.5)beginTalk(n.a);else{say('目前没有正在交谈的居民。先选择一位居民并走近，再开始交谈。');return}}
+ let a=agents.find(x=>x.id===activeTalk);if(!a)return;
+ const raw=text.trim(),low=raw.toLowerCase();
+ const topic=/天气|冷不冷|热不热|下雨|晴/.test(raw)?'weather':/工作|上班|职业|店里|学校/.test(raw)?'work':/家人|家庭|父母|孩子/.test(raw)?'family':/小镇|这里|镇上|生活/.test(raw)?'town':/兴趣|爱好|平时玩|休闲/.test(raw)?'hobby':/吃什么|喜欢吃|食物|吃饭/.test(raw)?'food':null;
+ if(topic){topicReply(a,topic);return}
+ let reply='',delta=.2;
+ if(/滚|笨蛋|讨厌|蠢货|闭嘴|烦人/.test(raw)){reply=a.personality==='外向'?'你这话有点过分了吧。':'我不太喜欢你这样说话。';delta=-2;a.annoyedUntil=minutes+15;a.mood='不悦';}
+ else if(/谢谢|感谢|很高兴|你真好|辛苦了|喜欢你/.test(raw)){reply='谢谢你这么说。听起来让人心情好一些。';delta=1.2;}
+ else if(/你好|嗨|hello|hi|hey|what\s*up/.test(low)){reply=a.relation>=5?'又见面了。最近怎么样？':'你好，很高兴认识你。';delta=.5;}
+ else if(/你叫什么|你的名字|名字/.test(raw)){reply='我叫'+a.name+'。我是'+a.role+'。';}
+ else if(/你在做什么|干什么|忙什么/.test(raw)){reply=a.routine+' 我现在'+(a.goalName?'正准备去'+a.goalName:'在附近活动')+'。';}
+ else if(/你住哪|住在哪里|你家在哪/.test(raw)){reply='我住在'+places[a.home].name+'。平时会在家和工作地点之间活动。';}
+ else if(/你怎么样|最近怎么样|还好吗/.test(raw)){reply=a.hunger>75?'我有点饿，等会儿得找点吃的。':a.energy<25?'今天有点累，想早点休息。':a.social>80?'还不错，就是最近有点想找人聊聊天。':'我还好，今天按平常的安排过日子。';}
+ else if(/记得我|还记得|上次|之前聊/.test(raw)){const old=a.memory.filter(m=>typeof m==='object'&&!m.text.includes('玩家问')&&!m.text.includes('开始交谈')).slice(-1)[0];reply=old?'我记得我们之前在'+old.time+'聊过'+old.text.replace('和玩家聊了','')+'。':'我们之前还没聊过太多，我还不太了解你。';}
+ else if(/你觉得我|怎么看我|喜欢我/.test(raw)){reply=a.relation>=8?'我觉得已经比较熟悉你了，和你聊天挺自然的。':a.relation>=3?'我对你有些印象了，不过还需要多相处。':'我们才刚认识，我还不太了解你。';}
+ else if(/你多大|年龄|几岁/.test(raw)){reply='我们还没有聊到我的年龄。这个原型暂时没有给每位居民设定具体年龄。';}
+ else {reply=a.personality==='谨慎'?'嗯，我听到了。不过我还不太确定该怎么回答。':a.personality==='健谈'||a.personality==='外向'?'这个问题挺有意思的。你能再多说一点吗？':'我明白你在问：“'+raw+'”。我现在还不能理解所有复杂问题，但会记住我们聊过这件事。';}
+ a.relation=clamp(a.relation+delta,-10,20);a.social=clamp(a.social-2,0,100);
+ if(a.conversation)a.conversation.started=minutes;
+ a.memory.push({time:time(),text:'玩家问：“'+raw.slice(0,60)+'”'});a.memory=a.memory.slice(-12);
+ $('chatLines').innerHTML+='<div class="chatline">你：'+escapeHTML(raw)+'</div><div class="chatline"><strong>'+a.name+'：</strong>'+escapeHTML(reply)+'</div>';
+ $('chatLines').scrollTop=$('chatLines').scrollHeight;renderDetail();say(a.name+'回应了你。');
+}
+
 function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function execute(raw){let s=raw.trim(),low=s.toLowerCase();if(!s)return;if(activeTalk&&/结束交谈|停止交谈|先这样|再见/.test(s)){topicReply(agents.find(a=>a.id===activeTalk),'bye');return}if(activeTalk&&/去|走|前往|进入|到达|暂停|继续|恢复运行|几点|时间|观察|环顾|坐下|休息/.test(s)){topicReply(agents.find(a=>a.id===activeTalk),'bye')}else if(activeTalk){talkFree(s);return}
  if(/暂停/.test(s)){running=false;say('世界已暂停。居民和时间停止推进。');return}if(/继续|恢复运行|开始运行/.test(s)){running=true;say('世界继续运行。');return}if(/几点|时间|日期/.test(s)){say('现在是第'+day+'天 '+time()+'。天气晴朗，18℃。');return}
