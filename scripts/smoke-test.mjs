@@ -82,7 +82,7 @@ const beforeFailure = vm.runInContext("({ agents: agents.length, nodes: graph.si
 let failedRequests = 0;
 mockFetch = async () => { failedRequests++; return { ok: true, text: async () => "<xml version=1.0><remark>server busy</remark></xml>" }; };
 await vm.runInContext("loadRoads()", context);
-assert.equal(failedRequests, 2, "XML error responses trigger fallback to the second Overpass endpoint");
+assert.equal(failedRequests, 3, "XML error responses trigger fallback across all three independent Overpass endpoints");
 assert.equal(vm.runInContext("agents.length", context), beforeFailure.agents, "failed refresh preserves existing agents");
 assert.equal(vm.runInContext("graph.size", context), beforeFailure.nodes, "failed refresh preserves existing road graph");
 assert.equal(vm.runInContext("networkReady", context), beforeFailure.ready, "failed refresh preserves previous network readiness");
