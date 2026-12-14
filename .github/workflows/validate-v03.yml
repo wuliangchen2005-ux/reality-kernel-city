@@ -1,0 +1,23 @@
+name: Validate V0.3 JavaScript
+on:
+  push:
+    branches:
+      - v0.3-road-network
+jobs:
+  syntax-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check embedded application script
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>([\\s\\S]*?)</script>", html)
+          if not scripts:
+              raise SystemExit("No inline application script found")
+          Path(".rk-check.js").write_text(scripts[-1], encoding="utf-8")
+          PY
+          node --check .rk-check.js
