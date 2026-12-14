@@ -50,8 +50,12 @@ try {
   assert.equal(saved.player.cash, 29, "cash should persist");
   assert.equal(saved.player.hunger, 0, "needs should persist");
   assert.equal(saved.lifeTasks.talked, true, "daily progress should persist");
-  const canvasBox = await page.locator("#game").boundingBox();
-  await page.mouse.click(canvasBox.x + canvasBox.width * (22.5 * 32 / 768), canvasBox.y + canvasBox.height * (15.5 * 32 / 544));
+  await page.locator("#game").evaluate(canvas => {
+    const rect = canvas.getBoundingClientRect();
+    const x = rect.left + (22.5 * 32 / canvas.width) * rect.width;
+    const y = rect.top + (15.5 * 32 / canvas.height) * rect.height;
+    canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
+  });
   assert.match(await page.locator("#response").textContent(), /开始向指定位置移动/, "tapping walkable ground should create a movement attempt");
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
