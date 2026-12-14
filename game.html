@@ -437,12 +437,18 @@ function restAtPark(){
  player.energy=clamp(player.energy+22,0,100);player.hunger=clamp(player.hunger+2,0,100);minutes+=18;
  say('你在公园长椅上坐了一会儿。精力恢复 22，时间推进 18 分钟。');log('玩家在公园休息了 18 分钟。');updateLifeUI();save();
 }
+function advanceWorldMinutes(amount){
+ for(let i=0;i<amount;i++){
+  minutes+=1;
+  if(minutes>=1440){minutes-=1440;day++;lifeTasks={bought:false,ate:false,talked:false,park:false,rewarded:false};log('新的一天开始了。今日生活目标已刷新。')}
+  agents.forEach(a=>updateAgent(a,1,1/.22));
+ }
+}
 function sleepAtHome(){
  const home=places.homeA;
  if(!nearPlace(home,2.8)){goToPlace(home,sleepAtHome);return}
  if(player.energy>82){say('你现在还不太困，暂时没有必要睡觉。');return}
- minutes+=7*60;player.energy=100;player.hunger=clamp(player.hunger+22,0,100);
- while(minutes>=1440){minutes-=1440;day++}
+ advanceWorldMinutes(420);player.energy=100;player.hunger=clamp(player.hunger+22,0,100);
  lifeTasks={bought:false,ate:false,talked:false,park:false,rewarded:false};
  say('你回家睡了一觉。时间推进 7 小时，精力恢复。新的一天开始了。');log('玩家在家睡眠 7 小时。');updateLifeUI();save();
 }
