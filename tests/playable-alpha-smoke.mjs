@@ -51,7 +51,7 @@ try {
   assert.equal(saved.player.hunger, 0, "needs should persist");
   assert.equal(saved.lifeTasks.talked, true, "daily progress should persist");
   const canvasBox = await page.locator("#game").boundingBox();
-  await page.mouse.click(canvasBox.x + canvasBox.width * (1.5 * 32 / 768), canvasBox.y + canvasBox.height * (1.5 * 32 / 544));
+  await page.mouse.click(canvasBox.x + canvasBox.width * (22.5 * 32 / 768), canvasBox.y + canvasBox.height * (15.5 * 32 / 544));
   assert.match(await page.locator("#response").textContent(), /开始向指定位置移动/, "tapping walkable ground should create a movement attempt");
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
@@ -71,7 +71,7 @@ try {
   await page.locator("#closeHome").click();
   assert.deepEqual(pageErrors, [], "no uncaught browser errors should occur");
   console.log("Playable Alpha browser smoke test: PASSED");
-  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, and save persistence.");
+  console.log("- Mobile viewport, shop purchase, inventory, eating, NPC conversation, save persistence, tap navigation, home entry, and sleep time advancement.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolve => server.close(resolve));
