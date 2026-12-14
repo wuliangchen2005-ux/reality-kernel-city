@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<header><strong>REALITY KERNEL · LIVING CITY</strong><small>Des Moines, Iowa · V0.3 Experimental Preview · Overpass Error Handling & Safe Reload</small></header>
+<header><strong>REALITY KERNEL · LIVING CITY</strong><small>Des Moines, Iowa · V0.3 Road Network & Individual Agents</small></header>
 <main>
 <section>
 <div class="panel">
@@ -47,26 +47,46 @@ function distance(a,b){const R=6371000,rad=Math.PI/180,dy=(b.lat-a.lat)*rad,dx=(
 function addEdge(a,b){if(!graph.has(a.id))graph.set(a.id,[]);if(!graph.has(b.id))graph.set(b.id,[]);const d=distance(a,b);graph.get(a.id).push({id:b.id,d});graph.get(b.id).push({id:a.id,d})}
 async function loadRoads(){
  stop();
- status("正在向 OpenStreetMap 请求 Des Moines 步行道路…");
+ status("正在连接多个 OSM 道路数据服务…");
  const box=[CENTER[0]-.014,CENTER[1]-.018,CENTER[0]+.014,CENTER[1]+.018];
  const q='[out:json][timeout:25];(way["highway"~"^(footway|path|pedestrian|steps|residential|living_street|service|unclassified|tertiary|secondary|primary)$"]('+box.join(",")+');node["leisure"~"^(park|garden|playground)$"]('+box.join(",")+');way["leisure"~"^(park|garden|playground)$"]('+box.join(",")+');node["shop"]('+box.join(",")+');way["shop"]('+box.join(",")+');node["amenity"~"^(cafe|restaurant|fast_food|library|community_centre|school|hospital|clinic|doctors|bank|post_office|university)$"]('+box.join(",")+');way["amenity"~"^(cafe|restaurant|fast_food|library|community_centre|school|hospital|clinic|doctors|bank|post_office|university)$"]('+box.join(",")+');node["office"]('+box.join(",")+');way["office"]('+box.join(",")+');node["building"~"^(commercial|industrial|retail|office|residential|apartments|house|detached|semidetached_house|terrace|dormitory)$"]('+box.join(",")+');way["building"~"^(commercial|industrial|retail|office|residential|apartments|house|detached|semidetached_house|terrace|dormitory)$"]('+box.join(",")+'););out body center;>;out skel qt;';
- const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+ // Use independent global instances: VK Maps, a North-America regional mirror, and Private.coffee.
+ // The old overpass-api.de and kumi aliases are intentionally not primary dependencies.
+ const endpoints=[
+  "https://maps.vk.com/osm/tools/overpass/api/",
+  "https://ovp.dresel.systems/api-na/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
+ ];
  let data=null,last="",attempts=[];
- for(const url of endpoints){
+ for(let i=0;i<endpoints.length;i++){
+  const url=endpoints[i],host=url.split("/")[2];
   try{
+   status("正在尝试道路数据服务器 "+(i+1)+"/"+endpoints.length+"："+host+"…");
    const controller=typeof AbortController!=="undefined"?new AbortController():null;
-   const timeout=controller?setTimeout(()=>controller.abort(),45000):null;
+   const timeout=controller?setTimeout(()=>controller.abort(),40000):null;
    let res;
-   try{res=await fetch(url,{method:"POST",body:q,headers:{"Content-Type":"text/plain;charset=UTF-8","Accept":"application/json"},signal:controller?controller.signal:undefined})}finally{if(timeout)clearTimeout(timeout)}
+   try{
+    res=await fetch(url,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"},signal:controller?controller.signal:undefined});
+   }finally{if(timeout)clearTimeout(timeout)}
    const body=await res.text();
    if(!res.ok)throw Error("HTTP "+res.status+" · "+body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,220));
    try{data=JSON.parse(body)}catch(parseError){throw Error("接口返回的不是 JSON："+body.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,220))}
    if(!data||!Array.isArray(data.elements))throw Error("JSON 响应缺少 elements 道路数据");
    if(!data.elements.some(e=>e.type==="way"&&e.nodes))throw Error("接口返回成功，但没有找到道路数据");
    break;
-  }catch(e){last=e.name==="AbortError"?"请求超时（45 秒）":e.message;attempts.push(url.split("/")[2]+"："+last)}
+  }catch(e){
+   last=e.name==="AbortError"?"请求超时（40 秒）":e.message;
+   attempts.push(host+"："+last);
+   // Brief exponential backoff only before the next independent server.
+   if(i<endpoints.length-1)await new Promise(resolve=>setTimeout(resolve,1200*Math.pow(2,i)));
+  }
  }
- if(!data){const detail=attempts.join("；");status("道路数据加载失败："+last+"。已尝试两个 Overpass 服务器；原有模拟状态已保留。","bad");log("Road network load failed: "+detail);return}
+ if(!data){
+  const detail=attempts.join("；");
+  status("道路数据加载失败："+last+"。已轮询3个独立 Overpass 服务；原有模拟状态已保留。","bad");
+  log("Road network load failed: "+detail);
+  return;
+ }
  graph.clear();pois=[];roadLayer.clearLayers();poiLayer.clearLayers();agentLayer.clearLayers();routeLayer.clearLayers();agents=[];selected=null;networkReady=false;
  const nodes=new Map();data.elements.filter(e=>e.type==="node").forEach(n=>nodes.set(n.id,{id:n.id,lat:n.lat,lon:n.lon}));
  let ways=0;
