@@ -385,7 +385,7 @@ function goToPlace(place,arrival){
  if(nearPlace(place,1.15)){arrival();return}
  const p=findPath(player.x,player.y,place.x,place.y);
  if(!p.length){say('当前没有可通行路线。');return}
- player.path=p;player.pathIndex=0;player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':'rk:rest';
+ player.path=p;player.pathIndex=0;player.moveTarget=arrival===openStore?'rk:shop':arrival===markParkVisit?'rk:park':arrival===openHome?'rk:home':'rk:rest';
  say('你开始前往'+place.name+'。抵达前不会提前触发目的地互动。');
 }
 
@@ -512,7 +512,7 @@ function frame(now){
        moveAlong(player,step,2.15);
        if(player.pathIndex>=player.path.length){
          const target=player.moveTarget;player.moveTarget=null;
-         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else say('你已经到达目的地附近。')}
+         if(target){const a=agents.find(x=>x.id===target);if(a)beginTalk(a);else if(target==='rk:shop')openStore();else if(target==='rk:park')markParkVisit();else if(target==='rk:rest')restAtPark();else if(target==='rk:home')openHome();else say('你已经到达目的地附近。')}
          else say('你已到达目的地附近。');
        }
      }
