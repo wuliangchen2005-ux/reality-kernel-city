@@ -57,14 +57,20 @@ try {
     canvas.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
   });
   assert.match(await page.locator("#response").textContent(), /开始向指定位置移动/, "tapping walkable ground should create a movement attempt");
+  await page.reload();
+  assert.equal(await page.locator("#wallet").textContent(), "$29", "saved cash should load after reload");
+  assert.equal(await page.locator("#playerHunger").textContent(), "0", "saved needs should load after reload");
   await page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
-    state.player.x = 4.5; state.player.y = 6.5; state.player.energy = 60;
+    state.player.x = 11.5; state.player.y = 9.8; state.player.energy = 60;
     localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
   });
   await page.reload();
+  await page.locator("#pause").click();
   await page.locator("#sleepHome").click();
-  assert.equal(await page.locator("#homeSheet").isVisible(), true, "home interaction should open the home interior");
+  assert.equal(await page.locator("#homeSheet").isVisible(), false, "home should not open before the player reaches it");
+  await page.locator("#homeSheet").waitFor({ state: "visible", timeout: 12000 });
+  assert.equal(await page.locator("#homeSheet").isVisible(), true, "arrival at home should open the home interior");
   assert.equal(await page.locator("#homeInterior").isVisible(), true, "home interior illustration should render");
   assert.ok(await page.locator("#homeInterior").evaluate(el => el.width === 440 && el.height === 210), "home interior canvas should have its designed dimensions");
   const beforeSleep = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).minutes);
