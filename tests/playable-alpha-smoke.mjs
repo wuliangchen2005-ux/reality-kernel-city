@@ -18,18 +18,26 @@ try {
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.addInitScript(() => {
     Math.random = () => 0;
-    if (localStorage.getItem("rk_smalltown_v03")) return;
-    localStorage.setItem("rk_smalltown_v03", JSON.stringify({
-      minutes: 480,
-      day: 1,
-      player: { x: 18.5, y: 10.5, cash: 35, hunger: 40, energy: 70, inventory: { sandwich: 0, coffee: 0, water: 0 } },
-      agents: [
-        { id: 2, x: 12, y: 9, social: 100, lastSocial: -99 },
-        { id: 3, x: 12.5, y: 9, social: 100, lastSocial: -99, socialLinks: { 2: 4 } }
-      ],
-      events: [],
-      lifeTasks: { bought: false, ate: false, talked: false, park: false, rewarded: false }
-    }));
+    if (!localStorage.getItem("rk_smalltown_v03")) {
+      localStorage.setItem("rk_smalltown_v03", JSON.stringify({
+        minutes: 480,
+        day: 1,
+        player: { x: 18.5, y: 10.5, cash: 35, hunger: 40, energy: 70, inventory: { sandwich: 0, coffee: 0, water: 0 } },
+        agents: [
+          { id: 2, x: 12, y: 9, social: 100, lastSocial: -99 },
+          { id: 3, x: 12.5, y: 9, social: 100, lastSocial: -99, socialLinks: { 2: 4 } }
+        ],
+        events: [],
+        lifeTasks: { bought: false, ate: false, talked: false, park: false, rewarded: false }
+      }));
+    }
+    const relocation = sessionStorage.getItem("rk_test_relocate");
+    if (relocation) {
+      const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
+      Object.assign(state.player, JSON.parse(relocation));
+      localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
+      sessionStorage.removeItem("rk_test_relocate");
+    }
   });
   await page.goto("http://127.0.0.1:4173/game.html");
   assert.equal(await page.locator("#lifePanel").isVisible(), true, "life panel should render on mobile");
@@ -89,25 +97,24 @@ try {
   assert.ok(sleptMinutes >= 420 && sleptMinutes < 425, `sleep should advance at least seven hours without a large time jump (got ${sleptMinutes})`);
   assert.equal(afterSleep.player.energy, 100, "sleep should restore player energy");
   await page.locator("#closeHome").click();
-  await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
-    state.player.x = 11.5; state.player.y = 9.8; state.player.energy = 50; state.player.pose = "standing";
-    localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
-  });
+  await page.evaluate(() => sessionStorage.setItem("rk_test_relocate", JSON.stringify({ x: 11.5, y: 9.8, energy: 50, pose: "standing" })));
   await page.reload();
   await page.locator("#command").fill("坐下");
   await page.locator("#send").click();
+  assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "the player must remain standing while approaching the bench");
+  assert.match(await page.locator("#response").textContent(), /开始走向公园长椅/, "sitting should begin with a physical approach");
+  const beforeBenchArrival = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
+  assert.equal(beforeBenchArrival.x, 11.5, "requesting to sit must not teleport the player to the bench");
   await page.waitForFunction(() => document.querySelector("#poseStatus").textContent.includes("坐在公园长椅上"), null, { timeout: 12000 });
+  const seatedPosition = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
+  assert.ok(Math.hypot(seatedPosition.x - 14.5, seatedPosition.y - 10.5) < 0.3, "player should sit only after physically reaching the bench");
   assert.equal(await page.locator("#standUp").isVisible(), true, "sitting should reveal the stand-up control");
   await page.locator("#standUp").click();
   assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：站立", "stand-up should restore the standing posture");
-  await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem("rk_smalltown_v03"));
-    state.player.x = 14.5; state.player.y = 9.5; state.player.energy = 50; state.player.pose = "standing";
-    localStorage.setItem("rk_smalltown_v03", JSON.stringify(state));
-  });
+  await page.evaluate(() => sessionStorage.setItem("rk_test_relocate", JSON.stringify({ x: 14.5, y: 9.5, energy: 50, pose: "standing" })));
   await page.reload();
   await page.locator("#restPark").click();
+  await page.waitForFunction(() => document.querySelector("#poseStatus").textContent.includes("坐在公园长椅上"), null, { timeout: 12000 });
   assert.equal(await page.locator("#poseStatus").textContent(), "当前姿势：坐在公园长椅上", "park rest should use the seated posture");
   const rested = await page.evaluate(() => JSON.parse(localStorage.getItem("rk_smalltown_v03")).player);
   assert.ok(rested.energy > 70, "resting on the bench should restore energy");

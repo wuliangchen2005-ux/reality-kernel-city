@@ -29,7 +29,7 @@ requireMatch(/id=["']command["']/i, "Free-text command input #command is missing
 requireMatch(/id=["']send["']/i, "Command execution control #send is missing.");
 requireMatch(/id=["']npcList["']/i, "Nearby resident list #npcList is missing.");
 requireMatch(/id=["']events["']/i, "World event log #events is missing.");
-requireMatch(/build\s*0\.9/i, "Expected current prototype marker build 0.7 was not found.");
+requireMatch(/build\s*1\.0/i, "Expected current prototype marker build 1.0 was not found.");
 
 requireMatch(/lifePanel/, "Playable life-status panel is missing.");
 requireMatch(/function person\(a,isPlayer=false\)/, "Illustrated resident rendering is missing.");
@@ -46,6 +46,8 @@ requireMatch(/id="homeInterior"/, "Illustrated home interior is missing.");
 requireMatch(/function drawHomeInterior\(\)/, "Home interior renderer is missing.");
 requireMatch(/function sleepInBed\(\)/, "Explicit sleep interaction is missing.");
 requireMatch(/function sitAtBench\(/, "Physical bench sitting action is missing.");
+requireMatch(/const parkBench=\{x:14\.5,y:10\.5/, "Bench interaction must use a grounded physical location.");
+requireMatch(/moveTarget=\x27rk:rest-bench\x27/, "Bench rest must wait until the player physically arrives.");
 requireMatch(/function standUp\(/, "Standing up from the bench is missing.");
 requireMatch(/poseStatus/, "Player posture status is missing.");
 requireMatch(/a\.pose===\x27sitting\x27/, "Seated player sprite is missing.");
