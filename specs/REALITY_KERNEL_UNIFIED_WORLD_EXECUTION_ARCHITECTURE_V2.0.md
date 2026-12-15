@@ -1469,3 +1469,42 @@ A V2.0-conformant execution SHALL preserve the following principles:
 18. Compute limitations are disclosed and handled through explicit approximation.
 
 **Reality Kernel V2.0 is the execution contract that turns a collection of world and social-system specifications into one auditable, stateful simulation architecture. It is a specification for implementation and testing—not evidence that the full runtime already exists.**
+
+---
+## 12. 用户指令完成后的连续自主续行（规范性补充）
+
+### 12.1 不得把动作完成当作回合终止
+当用户提交普通角色行动时，调度器必须区分：
+- COMMAND_RESOLVED：本条用户指定动作已达到成功、失败、部分完成或其他终态；
+- SIMULATION_TURN_COMPLETE：整个模拟回合已到达停止条件。
+
+两者不是同一状态。COMMAND_RESOLVED 不得自动触发 SIMULATION_TURN_COMPLETE。
+
+### 12.2 连续调度流程
+在用户指令结算后，调度器必须在同一世界时钟、同一事件队列和同一回合上下文中继续：
+1. 重新读取指令结算后的受控角色状态；
+2. 生成并筛选角色自主活动候选项；
+3. 为其他 Tier A/B NPC 激活到期活动、日程和决策点；
+4. 推进相关环境、设备、交通、机构和持续过程；
+5. 按事件时间顺序处理并发事件及其依赖；
+6. 提交状态变化、后果和记忆更新；
+7. 继续至自然检查点或明确停止条件。
+
+### 12.3 默认续行预算
+若用户只给出普通行动指令而未指定整个模拟终点，默认在指令实际结算后继续自主模拟 30 分钟；世界实例可以配置不同值。若用户明确指定总时长、结束时刻或“完成后立即停止”，显式指令优先。
+
+续行预算是调度上限，不是必须填满的叙事长度。发生需要用户决策的重大事件、不可逆风险、依赖阻塞或其他明确停止条件时，可以提前停下并报告实际推进区间。
+
+### 12.4 单回合、单时间轴、单次提交
+用户指令执行和指令完成后的自主续行必须属于同一个回合，共享同一世界时间轴、父状态、事件序列和资源账本。回合结束时只提交一个统一子状态。输出可以分成两个可读阶段，但不得创建第二个模拟实例或把两段时间线当成两次独立模拟。
+
+### 12.5 禁止的停止逻辑
+以下逻辑均不合规：
+- 用户动作一完成就结束回合；
+- 只把世界时钟推进到用户动作的结束时间；
+- 把“等待用户下一条指令”当作角色自主活动的默认行为；
+- 仅列出其他 NPC 的静态日程而不结算其到期活动；
+- 在输出中声称世界继续演化，却没有对应的状态差量或执行审计。
+
+### 12.6 能力降级
+若运行环境无法执行自主续行，必须明确报告 AUTONOMOUS_CONTINUATION_NOT_EXECUTED 及具体限制；不得把动作时间结算伪装成完整自主模拟。若只对部分主体或子系统进行聚合，必须标注覆盖范围和未执行范围。
