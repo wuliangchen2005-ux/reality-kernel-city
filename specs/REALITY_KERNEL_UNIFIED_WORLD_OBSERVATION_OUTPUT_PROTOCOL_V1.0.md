@@ -1,4 +1,4 @@
-# REALITY KERNEL · UNIFIED WORLD OBSERVATION & SIMULATION OUTPUT PROTOCOL
+# 现实核心 · 统一世界观察与模拟输出协议 V1.0
 ## RK-UWOSP V1.0
 
 **Status:** Normative text-simulation output protocol / review draft  
@@ -628,3 +628,15 @@ The renderer MUST NOT become the authority on world facts. Visual or audio prese
 ---
 
 **End of RK-UWOSP V1.0**
+
+
+## 19. 中文优先输出与原文注释规范
+
+本协议的所有输出默认使用简体中文，包括报告标题、栏目名称、时间与环境字段、人物状态、事件账本、一致性审计和交接信息。英文缩写、程序代码、专有名称及必要原文可保留，但应在首次出现时提供中文释义。
+
+NPC 对话必须符合其时代、地域、社会背景和个人语言能力。若人物使用外语、地方方言、历史语言或特殊语域，应采用“原文/方言在前，中文翻译或注释紧随其后”的呈现方式。示例：
+
+- 原文：`Good evening. How are you?`
+- 中文注释：`晚上好。你怎么样？`
+
+模拟大清等历史场景时，方言和历史表达应谨慎使用；模拟 1149 年英格兰等场景时，可采用有依据的历史语言风格。无法可靠复原时，必须标注“拟态复原”或“近似表达”，不得伪称准确史料原文。中文注释只服务于用户理解，不代表角色自动听懂。听不清或含混的内容必须保留不确定性，不得擅自补全。该规则同样适用于短信、广播、告示、新闻、合同、菜单、路牌及其他信息渠道。
