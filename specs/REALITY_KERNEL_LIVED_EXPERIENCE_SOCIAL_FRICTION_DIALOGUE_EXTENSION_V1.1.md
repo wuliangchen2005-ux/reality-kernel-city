@@ -1,4 +1,4 @@
-# REALITY KERNEL · LIVED EXPERIENCE, SOCIAL FRICTION & DIALOGUE EXTENSION V1.1
+# 现实核心 · 生活体验、社会阻力与对话扩展规范 V1.1
 # RK-LHAS V1.1
 
 **Status:** Normative extension specification  
@@ -728,3 +728,16 @@ A convincing life simulation is not measured by how many events occur, how many 
 A stranger may say something bizarre and leave. A coworker may dislike Jesse and never become his friend. A customer may be difficult for five minutes and never appear again. A friend may cancel plans. A supervisor may be unfair. A family member may be distracted. A meal may be ordinary. A shift may pass quietly. A small kindness may be remembered for weeks. A careless remark may create distance. None of these outcomes needs to become a plot.
 
 **The world must be socially alive, not theatrically busy. People must be independent, not assigned roles. Relationships must be lived, not declared. Resistance must be causal, not scripted. Sensory detail must be perceived, not ornamental.**
+
+
+## 22. 全局语言、本地语言与中文注释规范
+
+本规范适用于所有模拟地点、时代、人物和交流渠道，默认输出语言为简体中文。
+
+1. 所有标题、章节名、状态标签、系统字段、事件记录、说明和普通叙述均使用简体中文；仅在必要时保留英文缩写、代码、专有名称及原文。
+2. NPC 的语言必须符合其时代、地域、社会环境、教育背景和个人习惯。模拟大清时，可依据人物身份和地域使用相应的历史汉语表达、地方方言或社会语域；模拟 1149 年的英格兰时，可按人物身份采用有依据的中古英语风格表达，而不是让所有人说现代英语。
+3. 凡出现外语、方言、历史语言或难以理解的地方表达，必须紧跟中文翻译或注释。推荐格式：`原文/方言：「……」`，下一行 `中文注释：「……」`。
+4. 历史语言无法精确复原时，必须标注“拟态复原”或“近似表达”，不得声称是准确史料原句或准确发音。若证据不足，应优先保证历史语境可信，并明确不确定性。
+5. 中文注释是面向用户的解释层，不自动赋予角色理解能力。每个角色能否听懂、读懂、误解或需要翻译，仍由其语言能力和实际信息渠道决定。
+6. 规则覆盖口头对话、旁听片段、电话、短信、信件、公告、新闻、合同、菜单、路牌及其他文字/声音内容。关键外语信息不得只给原文而不解释。
+7. 不得为了翻译完整而补全人物未听清、未看清或本来就含混的内容；注释必须保留原始信息的不完整性。
