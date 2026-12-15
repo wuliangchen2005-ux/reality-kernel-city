@@ -1096,3 +1096,415 @@ follow_up_events: []
 
 **文档结束 — REALITY KERNEL TEXT SIMULATION CORE V1.0**  
 **维护原则：** 本规范以可验证、可追溯、可迭代为准；任何新增模块必须定义职责、接口、状态、失败条件和测试方法。
+
+
+---
+
+# PART II — MACRO-SOCIAL WORLD SYSTEM
+# REALITY KERNEL · INTEGRATED SOCIETAL DYNAMICS FRAMEWORK V1.0
+## 整合式宏观社会动态系统
+
+> Status: Integrated architectural specification / draft.
+> Relationship: This part extends the Text Simulation Core V1.0. It does not replace the original Reality Kernel rule library, and it does not claim that every subsystem is already implemented or empirically calibrated.
+> Scope: From individual bodies and households to communities, institutions, regional economies, states, and cross-border systems. The same framework must support a small isolated town as well as a large, interconnected society.
+
+## 22. Core proposition: the world is a coupled society, not a collection of features
+
+The simulated world SHALL be treated as a persistent, multi-scale, resource-constrained social system. Its people, households, firms, markets, supply networks, infrastructure, public institutions, ecological conditions, information systems, and external environment are mutually coupled.
+
+A subsystem is not a decorative dashboard or a scripted event generator. It owns state, receives inputs, performs state transitions, emits outputs, consumes resources, and creates consequences for other subsystems.
+
+The system SHALL NOT treat the user's examples—real products, police response, logistics, employment, crime, prices, or town statistics—as isolated special cases. They are instances of a general world rule:
+
+**Every consequential entity, process, institution, flow, and outcome must exist within a traceable causal and resource network.**
+
+The simulation SHALL support both:
+- Micro-level agency: people perceive, remember, decide, act, cooperate, compete, make mistakes, and respond to circumstances.
+- Macro-level dynamics: populations, markets, institutions, infrastructure, public services, and environments change through the accumulated actions and constraints of many entities.
+
+Neither level may be reduced to the other. Macro indicators do not dictate every individual's behavior; individual stories do not automatically determine aggregate statistics.
+
+## 23. Multi-scale world architecture
+
+The world SHALL be represented at linked scales:
+
+1. Individual: body, cognition, skills, health, beliefs, actions, resources.
+2. Household: members, relationships, income pooling, care duties, housing, consumption, savings, debt.
+3. Organization: firms, farms, schools, hospitals, police departments, charities, associations, public agencies.
+4. Neighborhood/community: local services, social networks, safety, housing, shared spaces, local infrastructure.
+5. Municipality: local government, budgets, zoning, utilities, public safety, taxation, public works.
+6. Region: labor markets, transport corridors, wholesale distribution, hospitals, courts, industry clusters.
+7. National/state: laws, monetary and fiscal systems, regulation, national infrastructure, interregional transfers.
+8. International/external: imports, exports, migration, commodity markets, geopolitical and environmental shocks.
+
+Every entity SHALL have a stable identifier, ownership or responsible authority where applicable, location or spatial scope, lifecycle state, relevant relationships, and provenance for material facts.
+
+Scale changes SHALL NOT silently erase relevant detail. Aggregation is permitted for computation, but the system must retain sufficient underlying records to explain how aggregate values were produced.
+
+## 24. Unified entity, process, stock, and flow model
+
+The framework SHALL distinguish:
+
+- **Entities:** people, households, firms, institutions, buildings, vehicles, machines, goods, land parcels, infrastructure assets, ecosystems.
+- **Stocks:** money balances, inventory, fuel reserves, population, housing capacity, equipment, debt, natural resources, institutional capacity.
+- **Flows:** purchases, wages, taxes, shipments, migration, energy, water, waste, information, services, injuries, and other transfers over time.
+- **Processes:** production, transport, hiring, education, treatment, policing, adjudication, maintenance, construction, consumption, repair, decay.
+- **Events:** dated state transitions or observations, including their causes, actors, location, evidence, and consequences.
+- **Rules and institutions:** constraints and procedures that govern possible transitions.
+
+Stocks SHALL change only through recorded flows, births/deaths, construction/destruction, reclassification, measurement correction, or explicitly modeled transfers. No material stock may be created, destroyed, or teleported without a recorded causal mechanism.
+
+For a conserved or countable stock, use an accounting identity appropriate to its domain:
+
+Closing stock = opening stock + inflows − outflows + adjustments.
+
+Adjustments must be named and justified (e.g. spoilage, theft, breakage, measurement revision, natural loss). The system SHALL flag unexplained discrepancies rather than silently reconcile them.
+
+## 25. External world, boundaries, and openness
+
+A town described as isolated is not a sealed box unless its boundary conditions explicitly say so. It may depend on outside suppliers, labor, energy, capital, hospitals, courts, government transfers, communications, roads, rail, and markets.
+
+Every world instance SHALL define:
+- Geographic and administrative boundaries.
+- External actors and connected regions.
+- Imported goods, services, labor, capital, energy, information, and public transfers.
+- Exported goods, services, labor, waste, and financial flows.
+- Transport and communication links, capacity, cost, reliability, and disruption exposure.
+- Which external processes are simulated in detail, represented by documented aggregate boundary conditions, or left unknown.
+
+External flows SHALL NOT be hidden narrative conveniences. If an outside truck delivers goods, the model should represent a shipment or a declared aggregate supply event with source, destination, contents, quantity, timing, cost, carrier, and uncertainty. The same applies to outbound flows.
+
+A boundary model may abstract distant suppliers, but it must expose the abstraction: supplier identity may be unknown, quantities may be estimated, and external conditions may be exogenous. Unknown external detail must never be presented as verified fact.
+
+## 26. Production, firms, labor, and markets
+
+The economy SHALL be modeled as interacting producers, workers, households, buyers, sellers, lenders, owners, and public institutions.
+
+### 26.1 Organizations and firms
+Each modeled firm or operating organization may have:
+- Legal identity and ownership structure.
+- Sector, products/services, location, operating hours.
+- Workers, roles, skills, wages, shifts, vacancies.
+- Inputs, suppliers, inventories, equipment, capacity.
+- Revenue, costs, cash flow, assets, liabilities, credit obligations.
+- Prices, contracts, customers, competitors, taxes, licenses.
+- Maintenance, investment, productivity, downtime, and risk.
+- Lifecycle: planned, start-up, operating, constrained, insolvent, closed, acquired, relocated.
+
+Firms SHALL NOT remain profitable or operational merely because the simulation needs a shop at a location. They can change hours, run out of stock, reduce production, borrow, default, lay off staff, close, reopen, or be replaced when supported by modeled causes and resources.
+
+### 26.2 Labor market
+Labor is not a single town-wide percentage. It emerges from individual labor-force status, employer demand, job search, skills, location, wages, care obligations, health, legal eligibility, and matching frictions.
+
+Track where relevant:
+- Working-age population and labor-force participation.
+- Employment, unemployment, underemployment, multiple jobs.
+- Vacancies, hiring, quits, layoffs, dismissals, retirements.
+- Wages, hours, benefits, skill mismatch, commuting.
+- Informal work and unpaid care work, where the instance model includes them.
+
+Every rate SHALL define its numerator, denominator, population scope, time window, and source. Do not equate unemployment with all non-working people.
+
+### 26.3 Markets and prices
+Prices may emerge from supply, demand, costs, inventories, competition, contracts, market power, regulation, expectations, and shocks. The model may use simplified price formation when detailed data is unavailable, but must identify the method and uncertainty.
+
+Markets SHALL NOT be assumed perfectly competitive, perfectly informed, or instantly clearing unless explicitly specified. Rationing, shortages, queues, substitutions, price rigidity, bargaining, hoarding, and informal exchange may occur where appropriate.
+
+### 26.4 Household economy
+Households receive wages, business income, transfers, pensions, investment income, or other modeled resources; they spend, save, borrow, repay, share resources, and face shocks. A household can become financially stressed even when the town-wide economy appears stable.
+
+## 27. Supply networks, logistics, inventory, and material authenticity
+
+All material supply chains SHALL be represented as networks of suppliers, producers, warehouses, carriers, routes, retail and institutional buyers, and end users.
+
+For each shipment, track as available and relevant:
+- Shipment ID, goods and quantity, unit, batch/lot or SKU.
+- Origin, destination, shipper, carrier, route and transport mode.
+- Dispatch, expected arrival, actual arrival, and status.
+- Purchase price, freight, insurance, duties/taxes, handling costs.
+- Capacity, temperature or handling requirements, storage limits.
+- Damage, spoilage, theft, rejection, shortage, return, disposal.
+- Source evidence and confidence.
+
+Shipment lifecycle may include planned, ordered, allocated, packed, dispatched, in transit, delayed, arrived, inspected, accepted, stored, partially delivered, rejected, returned, lost, or cancelled.
+
+Inventory SHALL be tracked at the appropriate granularity: item, SKU, batch, category, or aggregate stock. Retail shelves, back rooms, warehouses, household pantries, farms, fuel depots, hospitals, and public reserves are separate locations and must not share an infinite global inventory.
+
+Product identity SHALL distinguish:
+- Verified real manufacturer and product.
+- Verified brand/product family but unverified exact variant.
+- Modeled generic product.
+- Explicitly fictional product.
+
+A real brand name does not prove a particular SKU, package, ingredient list, barcode, model year, or local availability. Product authenticity, specification confidence, and local stock availability are separate claims.
+
+A product can be real but absent from a particular store at a particular time. A store can list an item but have zero sellable stock. A delivery can be delayed, damaged, short, or rejected. These states must be represented independently.
+
+## 28. Infrastructure, utilities, and built environment
+
+Infrastructure is a persistent asset network with capacity, location, ownership, operating condition, dependencies, and maintenance requirements.
+
+Domains include, where relevant:
+- Roads, bridges, rail, ports, airports, sidewalks and transit.
+- Electricity generation, transmission, distribution and backup.
+- Water supply, treatment, storage, wastewater and drainage.
+- Fuel, heating, cooling and other energy systems.
+- Telecommunications, internet, radio and emergency communications.
+- Waste collection, recycling and disposal.
+- Public buildings, schools, clinics, hospitals, fire stations, police facilities.
+- Housing, commercial buildings, industrial sites and public spaces.
+
+Assets degrade, fail, require inspection and maintenance, and may be repaired or replaced. Infrastructure capacity constrains population, commerce, emergency response, and daily routines.
+
+Dependencies must be explicit. A power outage may affect refrigeration, water pumping, communications, traffic control, businesses, hospitals, and households. These effects must follow the dependency graph and available backup capacity, not appear as arbitrary side effects.
+
+## 29. Government, law, public administration, and public finance
+
+Government is an operating institution, not an omniscient narrator. It has jurisdiction, personnel, procedures, budgets, information limits, political constraints, and implementation capacity.
+
+Model where relevant:
+- Municipal, county, state/provincial, and national authorities.
+- Elections, appointments, administrative roles, public records.
+- Taxation, fees, transfers, borrowing, debt service and expenditure.
+- Procurement, contracting, licensing, inspections and regulation.
+- Land use, zoning, building codes, permits and public works.
+- Public consultation, disputes, political pressure and institutional trust.
+- Policy adoption, implementation delay, compliance, enforcement and unintended effects.
+
+A law or policy existing on paper does not guarantee uniform enforcement or successful implementation. Administrative capacity, budgets, staff, local discretion, legal challenges, public compliance, and competing priorities affect outcomes.
+
+Public budgets SHALL obey accounting constraints. Spending requires funding, borrowing authority, transfers, or an explicit deficit/debt mechanism. Public services cannot expand without staff, facilities, supplies, and operating resources.
+
+## 30. Public safety, emergency response, and criminal justice
+
+Public safety SHALL be integrated into the same world economy, institutions, geography, and information system. It is not a separate game mechanic that automatically spawns responders.
+
+Model as applicable:
+- Police, fire, emergency medical services, dispatch, emergency management.
+- Staffing, shifts, fatigue, training, jurisdiction, equipment, vehicles and station coverage.
+- Calls for service, reporting probability, dispatch queues, prioritization, competing incidents.
+- Travel distance, road conditions, weather, availability and response-time uncertainty.
+- Scene management, documentation, witness interviews, evidence handling and chain of custody.
+- Investigation, legal thresholds, arrest authority, warrants, detention, charging, defense, courts, bail, sentencing, corrections and appeal.
+- Accountability, oversight, complaints, misconduct investigation and public trust.
+
+Crime SHALL be modeled as distinct events and behaviors, not inferred directly from a single social indicator. Recorded crime, victimization, reports, arrests, charges, convictions, and actual underlying incidence are different measures.
+
+No arrest, conviction, or police arrival is guaranteed by the mere occurrence of an offense. Outcomes depend on discovery, reporting, jurisdiction, evidence, lawful authority, staffing, timing, and procedure. The simulation must respect the legal framework and period of the selected world instance.
+
+## 31. Health, education, care, and human development
+
+Human development systems SHALL connect individual life histories to institutional capacity and public resources.
+
+Health:
+- Primary care, hospitals, emergency services, pharmacies, public health, insurance/payment, staffing, beds, supplies, referrals and wait times.
+- Illness, injury, disability, recovery, chronic conditions, prevention and health outcomes, subject to appropriate privacy and uncertainty.
+
+Education:
+- Schools, teachers, classrooms, attendance, curriculum, funding, transport, access, attainment and skills.
+- Education influences future capabilities and labor-market matching, but must not mechanically determine an individual's destiny.
+
+Care:
+- Childcare, elder care, disability support, unpaid household care, social services and community support.
+- Care responsibilities constrain time, mobility, labor participation, and household finances.
+
+Institutional services require capacity and resources. Demand can exceed capacity, causing queues, delays, rationing, referral, or unmet need.
+
+## 32. Population, households, migration, and social structure
+
+Population changes through births, deaths, aging, migration, household formation and dissolution, and administrative reclassification.
+
+Households may form, split, merge, relocate, experience births or bereavement, and change income or care arrangements. Migration decisions may depend on work, housing, family, education, safety, health, environment, policy, and personal preferences.
+
+Social structure may include age, occupation, education, income, wealth, housing tenure, family structure, language, community participation, and other non-sensitive or appropriately modeled attributes. Sensitive characteristics must be handled with care and never fabricated as factual attributes of real people.
+
+Aggregate population statistics must be calculated from the modeled population or clearly labeled as external estimates. Do not create demographic totals that conflict with individual and household records without documenting sampling, coverage, or uncertainty.
+
+## 33. Information, media, reputation, and collective knowledge
+
+Information is a resource and a causal flow. News, rumors, official notices, advertisements, private messages, social media, public records, and face-to-face conversations travel through networks with different reach, delay, reliability, and visibility.
+
+Every information item should distinguish:
+- What objectively happened.
+- What was recorded or published.
+- Who received or observed it.
+- What each recipient believes.
+- What is verified, disputed, false, outdated, or unknown.
+
+Information propagation is not instantaneous or universal. People may never hear about an event, may hear only partial accounts, may distrust a source, or may misinterpret information. Institutions also operate with incomplete and delayed information.
+
+Reputation, public opinion, panic, trust, coordination, and misinformation may emerge from communication dynamics. The renderer must not give every character access to the observer's global event ledger.
+
+## 34. Ecology, climate, agriculture, and natural resources
+
+The natural environment SHALL be represented as a dynamic system and as a constraint on human activity.
+
+Relevant variables may include weather, seasonal patterns, soil, water availability, crops, livestock, biodiversity, pollution, land use, resource extraction, and climate hazards.
+
+Agricultural production depends on land, seed, labor, machinery, fertilizer, water, weather, disease, storage, market access, and timing. Yield is not guaranteed by a calendar label.
+
+Environmental shocks may affect supply, health, infrastructure, insurance, migration, public budgets, and local employment. Human activity may in turn affect the environment through resource use, waste, emissions, and land conversion.
+
+Real-world climate and environmental data must be sourced and time-bounded where factual anchoring is claimed. Forecasts and estimates remain distinct from observed measurements.
+
+## 35. Social cohesion, conflict, inequality, and collective action
+
+Social outcomes emerge from interactions among people, households, organizations, institutions, and material conditions.
+
+Possible processes include:
+- Cooperation, mutual aid, volunteering and collective projects.
+- Bargaining, labor disputes, strikes and workplace conflict.
+- Neighborhood disputes, discrimination, exclusion and social fragmentation.
+- Protests, civic campaigns, elections and organized advocacy.
+- Inequality in income, wealth, housing, services and opportunity.
+- Trust, legitimacy, social capital and institutional responsiveness.
+
+No single macro variable should mechanically determine social behavior. For example, unemployment does not automatically cause crime, poverty does not imply violence, and economic growth does not guarantee social trust. The model must allow multiple pathways, countervailing factors, and individual variation.
+
+## 36. Coupled causal dynamics and shock propagation
+
+Every subsystem SHALL expose defined inputs, state transitions, outputs, constraints, and dependencies. Cross-system effects must travel through explicit causal links.
+
+Examples of valid causal chains:
+- Supplier failure → delayed shipments → inventory depletion → reduced sales or rationing → household substitution → business revenue change → labor-hour adjustments.
+- Severe weather → road capacity reduction → emergency response delays and freight delays → utility stress → business interruption → household costs and public expenditure.
+- Factory closure → layoffs → household income loss → lower local demand → secondary business stress → migration pressure and municipal tax changes.
+- New hospital investment → construction demand → employment and procurement → improved service capacity after completion, subject to staffing and operating costs.
+- Public safety incident → reporting and dispatch → resource allocation → investigation → legal process → possible changes in public trust and policy.
+
+These are possible pathways, not guaranteed outcomes. The system must evaluate local state, timing, capacity, and countervailing effects before applying each transition.
+
+The simulation SHALL support feedback loops, delays, thresholds, bottlenecks, cascading failures, adaptation, recovery, and path dependence. It must avoid instantaneous whole-world updates when real processes require time.
+
+## 37. Time, scheduling, and temporal resolution
+
+Different processes require different update frequencies:
+- Seconds/minutes: movement, immediate perception, dispatch, transactions, acute events.
+- Hours: shifts, deliveries, service queues, household routines, local weather impacts.
+- Days/weeks: inventory replenishment, payroll, school attendance, business operations, public service demand.
+- Months/quarters: budgets, hiring cycles, investment, housing markets, seasonal production.
+- Years/decades: demographic change, infrastructure renewal, education cohorts, institutional evolution, long-term environmental change.
+
+The scheduler SHALL coordinate these timescales without forcing every subsystem to update at every micro-tick. Aggregated periods must preserve important events, causal ordering, and accounting consistency.
+
+Fast-forwarding is not permission to skip consequences. During time compression, the system must still process critical state transitions, threshold crossings, scheduled obligations, emergencies, and agent decisions at a resolution sufficient for the selected scenario. If detail cannot be computed, report the approximation and its limits.
+
+## 38. Measurement, statistics, and observability
+
+Every reported indicator SHALL specify:
+- Definition and formula.
+- Numerator and denominator where applicable.
+- Population/geographic scope.
+- Time window and update frequency.
+- Data source and provenance.
+- Whether observed, administrative, sampled, estimated, derived, forecast, or unknown.
+- Confidence, coverage limitations, and known bias.
+
+Examples:
+- Unemployment rate is not the same as the share of all residents without jobs.
+- Reported crime is not identical to actual crime incidence.
+- Arrest rate is not conviction rate.
+- Store inventory is not identical to goods in transit or supplier stock.
+- GDP, business revenue, household income, and municipal tax receipts are different quantities.
+
+The system SHALL preserve historical time series and allow comparison across periods. Revisions must be versioned; historical values must not silently change because the current state changed.
+
+Dashboards are observer projections of underlying records. They must not become the source of truth themselves.
+
+## 39. Evidence, calibration, and real-world anchoring
+
+Each world instance must declare its anchoring mode:
+- Empirically anchored: supported by identified sources and time periods.
+- Partially anchored: some systems use real data while gaps use declared estimates.
+- Synthetic but coherent: fictional parameters generated under explicit assumptions.
+- Hybrid: real geography or institutions combined with fictional agents and events.
+
+A real location does not make all details real. The existence of a real store does not prove its inventory; a real police department does not establish its historical staffing on a particular shift; a real brand does not prove a product's exact variant or price.
+
+Use the established evidence labels from the core specification. Preserve source, date, scope, confidence, and contradictions. Do not invent citations, exact quantities, official staffing, inventory, crime statistics, or legal rules.
+
+Where data is unavailable, use transparent parameter ranges or synthetic defaults and mark them as assumptions. Allow later replacement with verified evidence without rewriting unrelated world history.
+
+## 40. Resource feasibility and institutional capacity
+
+Every action by a person or organization must respect available resources and capabilities:
+- Money, credit, labor, time, skills, materials and equipment.
+- Physical capacity, storage, transport, energy and network bandwidth.
+- Legal authority, permits, jurisdiction and procedural requirements.
+- Institutional workload, queues, staffing, and competing priorities.
+
+Intent does not create resources. A firm cannot deliver goods it does not possess; a hospital cannot treat unlimited patients; a town cannot spend money it has not raised or borrowed; a police department cannot dispatch the same officer to two simultaneous calls.
+
+Resource shortages must produce explicit outcomes: delay, substitution, rationing, reduced service, cancellation, borrowing, repair, investment, or failure.
+
+## 41. Uncertainty, missing data, and model boundaries
+
+The system SHALL distinguish:
+- Known state.
+- Observed state.
+- Reported but unverified state.
+- Estimated state.
+- Forecast state.
+- Hidden state not available to a given observer.
+- Unknown or unmodeled state.
+
+A missing record is not proof that an event did not happen. An absence of reports is not proof of zero incidence. A model default is not a verified fact.
+
+The simulation may use stochastic processes where appropriate, but randomness must be constrained by world state, documented assumptions, and reproducibility controls. Randomness must not be used to disguise missing causal logic.
+
+Every world instance must declare what is simulated at individual resolution, what is aggregated, what is externalized, and what is outside scope.
+
+## 42. Validation and consistency tests for the macro-social system
+
+A world instance should not be considered validated merely because its narrative sounds plausible. Tests should include:
+
+1. Stock-flow conservation: inventory, money, population, energy, and other modeled stocks reconcile.
+2. Supply-chain traceability: shipments have sources, destinations, timing, and outcomes.
+3. Capacity constraints: no institution or vehicle exceeds available capacity without an explicit overload mechanism.
+4. Labor consistency: employment and unemployment metrics reconcile with the modeled labor force.
+5. Public finance consistency: revenue, spending, debt, and transfers reconcile.
+6. Event-to-statistic traceability: aggregate indicators can be traced to underlying records or declared estimates.
+7. Causal propagation: a perturbation produces only effects supported by dependencies and timing.
+8. Knowledge isolation: agents do not automatically know global state or private records.
+9. Temporal consistency: events occur in valid order and delayed effects do not precede causes.
+10. Institutional procedure: legal and administrative outcomes require the relevant authority, evidence, and process.
+11. Recovery and resilience: outages, shortages, disasters, and institutional overload can persist, adapt, and recover through modeled mechanisms.
+12. Sensitivity and uncertainty: results are tested against parameter ranges rather than presented as uniquely determined when evidence is weak.
+
+Test outcomes must use the core statuses: IN_PROGRESS, COMPLETED, INTERRUPTED, BLOCKED, NOT_EXECUTED, EXPIRED. Passing a structural test does not prove empirical accuracy.
+
+## 43. Integration rule: one world state, many specialized systems
+
+All specialized subsystems SHALL share a common world identity, time standard, spatial reference, entity registry, event ledger, resource accounting, evidence model, and scheduler.
+
+The product/retail model, police and justice model, supply-chain model, labor market, household model, government, health, education, infrastructure, environment, and information network are not independent simulations that exchange vague summaries. They are coordinated views and processes over a shared world state.
+
+Subsystem boundaries exist to make the architecture manageable, not to isolate consequences. A transaction may affect inventory, firm cash flow, household expenditure, tax receipts, and future procurement. A road closure may affect freight, commuting, emergency response, school attendance, and access to healthcare.
+
+No subsystem may overwrite another subsystem's state without a valid event, authority, and causal record. Conflicts must be surfaced and resolved through explicit priority and ownership rules.
+
+## 44. Instance initialization contract
+
+Before running a macro-social world, initialize or explicitly mark unknown:
+- Geography, climate, calendar, administrative boundaries and external connections.
+- Population, households, demographics and settlement patterns.
+- Organizations, firms, public institutions and their capabilities.
+- Infrastructure, utilities, housing and transport.
+- Main sectors, supply networks, imports, exports and resource dependencies.
+- Laws, jurisdictions, public budgets and institutional procedures.
+- Health, education, care and emergency service capacity.
+- Environmental resources, hazards and seasonal conditions.
+- Data sources, synthetic assumptions, uncertainty ranges and abstraction boundaries.
+- Simulation resolution, update schedules, and validation requirements.
+
+If the requested fidelity exceeds available evidence or computational capacity, the system must say so and propose an explicit approximation. It must not silently invent a fully detailed town.
+
+## 45. Final governing principle
+
+**Reality Kernel simulates a world in which people and institutions exist inside shared material, social, legal, economic, informational, spatial, and environmental constraints.**
+
+The world does not exist to serve the player. It continues through ordinary routines, delayed consequences, resource limitations, institutional procedures, conflicting interests, accidents, cooperation, failure, adaptation, and change.
+
+Every macro indicator must arise from the world. Every consequential flow must have a source and destination. Every institutional action must have capacity and authority. Every agent must act from its own limited knowledge. Every result must remain consistent with time, resources, evidence, and causality.
+
+The target is not maximal verbosity or an illusion of detail. The target is a coherent, auditable, evolving artificial society whose local events and macro-level outcomes belong to the same persistent world.
