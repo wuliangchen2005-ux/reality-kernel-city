@@ -1,4 +1,6 @@
 # REALITY KERNEL — WORLD REALITY ARCHITECTURE
+
+中文标题：世界现实架构规范 V1.0
 ## RK-WRA V1.0 · Foundational Specification · Review Draft
 
 **Status:** Proposed architecture; not yet implemented or validated  
