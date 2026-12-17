@@ -1,4 +1,6 @@
 # 现实核心 · 完整文字模拟规则集 V1.0
+
+中文标题：完整文字模拟规则集 V1.0
 ## Consolidated Core + Unified World Execution Architecture + Cultural/Social Personality Addendum
 
 **Bundle version:** Consolidated Draft 1.0  
