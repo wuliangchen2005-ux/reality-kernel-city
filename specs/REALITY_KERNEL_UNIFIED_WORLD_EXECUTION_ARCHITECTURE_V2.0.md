@@ -1,5 +1,7 @@
 # REALITY KERNEL V2.0 · UNIFIED WORLD EXECUTION ARCHITECTURE
 
+中文标题：统一世界执行架构 V2.0
+
 **Status:** Architecture specification / review draft  
 **Version:** 2.0.0  
 **Compatibility target:** REALITY_KERNEL_TEXT_SIMULATION_CORE_V1.0 and its Integrated Societal Dynamics Framework  
