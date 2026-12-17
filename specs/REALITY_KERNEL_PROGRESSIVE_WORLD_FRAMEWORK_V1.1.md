@@ -1,5 +1,5 @@
-# REALITY KERNEL · PROGRESSIVE WORLD FRAMEWORK
-## RK-PWFTE V1.1 — 自然生长式世界框架规范
+# 现实内核 · 渐进式世界框架
+## 世界从粗到细、持续生长的基本规范（V1.1）
 
 **状态：** Review Draft / 测试用规范  
 **适用范围：** Reality Kernel 的全部世界、时代、地点、人物、物件、组织、环境与过程  
