@@ -1,5 +1,7 @@
 # REALITY KERNEL — Universal Environment & Social Simulation Framework V1.0
 
+中文标题：通用环境与社会模拟框架 V1.0
+
 **Scope:** Universal, era-independent, location-independent simulation layer for every Reality Kernel world instance.  
 **Applies to:** All historical periods, contemporary settings, speculative futures, fictional-but-defined worlds, indoor and outdoor spaces, inhabited and uninhabited environments, and every scale from a single room to a region or planet.  
 **Role:** Defines how the world remains physically active, socially populated, perceptually bounded, and causally continuous. It is not a scene script, genre preset, or location-specific template.
