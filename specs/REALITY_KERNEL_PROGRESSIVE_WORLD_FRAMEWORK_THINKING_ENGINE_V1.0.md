@@ -1,4 +1,6 @@
 # REALITY KERNEL · PROGRESSIVE WORLD FRAMEWORK THINKING ENGINE
+
+中文标题：渐进式世界框架思考引擎 V1.0
 ## RK-PWFTE V1.0 — 初始架构规范与可视化执行引擎
 
 **状态：** Review Draft / 设计规范  
