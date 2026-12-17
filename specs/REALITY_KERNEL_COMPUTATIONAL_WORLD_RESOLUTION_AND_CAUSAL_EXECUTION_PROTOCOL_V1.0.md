@@ -1,4 +1,6 @@
 # REALITY KERNEL — COMPUTATIONAL WORLD RESOLUTION & CAUSAL EXECUTION PROTOCOL
+
+中文标题：计算式世界结算与因果执行协议 V1.0
 ## RK-CWRE V1.0 · Engineering Specification and Text-Simulation Activation Protocol
 
 **Status:** Proposed specification; not implemented as a runtime engine or empirically validated.  
