@@ -1,4 +1,6 @@
 # 现实核心 · 长期自主生活模拟协议 V1.0
+
+中文标题：长期自主生活模拟协议 V1.0
 # RK-LHAS V1.0
 
 **Status:** Normative simulation protocol / prompt-and-runtime contract  
