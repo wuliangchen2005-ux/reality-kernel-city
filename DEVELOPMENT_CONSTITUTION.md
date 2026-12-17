@@ -1,6 +1,6 @@
 # Reality Kernel Development Constitution
 
-中文标题：Reality Kernel 项目开发宪章 V1.0
+中文标题：Reality Kernel 项目开发宪章 V1.1
 
 Version: 1.1  
 Status: Governing project rules
