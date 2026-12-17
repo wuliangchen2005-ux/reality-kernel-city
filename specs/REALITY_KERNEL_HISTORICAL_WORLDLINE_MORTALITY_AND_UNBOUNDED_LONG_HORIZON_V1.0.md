@@ -1,4 +1,6 @@
 # REALITY KERNEL
+
+中文标题：历史世界线、人物生死与无上限长时段演化协议 V1.0
 # HISTORICAL WORLDLINE · MORTALITY · UNBOUNDED LONG-HORIZON EXECUTION PROTOCOL
 # RK-HWMLH V1.0
 # 历史世界线、真实死亡可能性与无任意字数上限的长时段自然演化协议
