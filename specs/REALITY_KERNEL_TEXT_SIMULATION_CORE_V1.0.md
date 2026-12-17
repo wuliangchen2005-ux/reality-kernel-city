@@ -1,4 +1,6 @@
 # REALITY KERNEL — TEXT SIMULATION CORE V1.0
+
+中文标题：文字模拟核心规范 V1.0
 ## 现实世界文字模拟核心规范
 
 **文档类型：** 通用文字模拟引擎规范  
