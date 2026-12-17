@@ -1,5 +1,7 @@
 # REALITY KERNEL — Maximum World Richness & Full-Spectrum Simulation Directive V1.0
 
+中文标题：世界丰富度与全谱系模拟指令 V1.0
+
 **Document type:** Mandatory AI execution directive and simulation-output contract  
 **Scope:** Every Reality Kernel simulation, every world instance, every era, every location, every environment, every entity and every time scale  
 **Priority:** Governing operational directive. This document is not a tavern add-on, scene preset, optional flavor module, or suggestion to write more adjectives.  
