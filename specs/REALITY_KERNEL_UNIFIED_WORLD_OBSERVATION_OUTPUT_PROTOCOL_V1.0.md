@@ -1,4 +1,6 @@
 # 现实核心 · 统一世界观察与模拟输出协议 V1.0
+
+中文标题：统一世界观察与模拟输出协议 V1.0
 ## RK-UWOSP V1.0
 
 **Status:** Normative text-simulation output protocol / review draft  
