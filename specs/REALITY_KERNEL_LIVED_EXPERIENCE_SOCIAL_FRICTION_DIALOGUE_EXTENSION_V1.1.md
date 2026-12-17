@@ -1,4 +1,6 @@
 # 现实核心 · 生活体验、社会阻力与对话扩展规范 V1.1
+
+中文标题：生活体验、社会摩擦与对话扩展规范 V1.1
 # RK-LHAS V1.1
 
 **Status:** Normative extension specification  
