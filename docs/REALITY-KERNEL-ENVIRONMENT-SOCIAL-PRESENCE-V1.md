@@ -1,5 +1,7 @@
 # Reality Kernel — Environment & Social Presence Module V1.0
 
+中文标题：环境与社会存在模块 V1.0
+
 **适用实例：** W-LUD-1800-001（Ludlow, Shropshire, England）  
 **模块性质：** 世界模拟规则扩展；不是剧情脚本，不是固定事件表。  
 **核心目标：** 让场所作为持续运转的物理空间与社会空间存在，而不是只在玩家发言或行动时才生成反应。
